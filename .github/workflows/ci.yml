@@ -33,9 +33,9 @@ jobs:
 
       - name: 跑测试
         run: |
-          dotnet test tests\Ebbinghaus.Domain.Tests\Ebbinghaus.Domain.Tests.csproj -c Release --no-build --logger "trx;LogFileName=domain.trx"
-          dotnet test tests\Ebbinghaus.Application.Tests\Ebbinghaus.Application.Tests.csproj -c Release --no-build --logger "trx;LogFileName=application.trx"
-          dotnet test tests\Ebbinghaus.Infrastructure.Tests\Ebbinghaus.Infrastructure.Tests.csproj -c Release --no-build --logger "trx;LogFileName=infrastructure.trx"
+          dotnet test tests\Ebbinghaus.Domain.Tests\Ebbinghaus.Domain.Tests.csproj -c Release --logger "trx;LogFileName=domain.trx"
+          dotnet test tests\Ebbinghaus.Application.Tests\Ebbinghaus.Application.Tests.csproj -c Release --logger "trx;LogFileName=application.trx"
+          dotnet test tests\Ebbinghaus.Infrastructure.Tests\Ebbinghaus.Infrastructure.Tests.csproj -c Release --logger "trx;LogFileName=infrastructure.trx"
 
       - name: 上传测试结果
         if: always()
