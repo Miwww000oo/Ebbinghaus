@@ -146,3 +146,18 @@ Installers:
 - 本机已用自签证书走通「打包 → 签名 → 安装 → 启动 → 交互」全链路；
 - 仓库里已有 ci.yml / release.yml，推到 GitHub 后配 2 个 secret 就能自动发版；
 - 证书与安装包在 `out/dist/`（已被 git 忽略），需要时自行上传或改用 Trusted Signing。
+## 九、本次真正跑通 CI 踩到的坑（已修，务必保留这些配置）
+
+| 现象 | 根因 | 修法 |
+| --- | --- | --- |
+| restore 在 50ms 内失败，报 `MSB4181 RestoreTask returned false but did not log an error`，没有任何 NU 错误 | GitHub runner 自带的 .NET SDK 10.0.4xx 对「项目级 restore」有缺陷（解决方案级正常） | `global.json` 锁 `{ "version": "10.0.201", "rollForward": "latestPatch" }`，并在 workflow 里 `dotnet-version: '10.0.201'` |
+| 打包报 `'v1.0.0.5' is not a valid version string` | workflow 里 `env: VERSION: ${{ github.ref_name }}` 被 MSBuild 当作程序集版本属性 | 环境变量改名 `TAG_NAME`，版本单独算成四段 `APP_PACKAGE_VERSION` |
+| 测试步骤 `dotnet test --no-build` 失败 | 构建步骤只 build 了 src 三个项目，测试项目没构建 | 去掉 `--no-build`，让 `dotnet test` 自己构建 |
+| 空仓库调 `POST /git/blobs` 返回 409 `Git Repository is empty` | Git Data API 要求仓库至少有一个 commit | 先用 Contents API PUT 一个文件（如 `.gitattributes`）建立初始提交，再走 blob→tree→commit→ref |
+| `git push` 报 `Recv failure: Connection was reset` | 当前网络对 GitHub 的 git 智能 HTTP 不稳定（API 正常） | 改用 Git Data API 上传；能直连时首选普通 `git push` |
+| `Invoke-RestMethod` 上传 96MB 资产失败 | 大 body 通过 PowerShell 内存流容易断 | 改用 `curl.exe --data-binary "@file" --retry 3` |
+
+另外两个**只有真跑才会暴露**的前端坑（已在 1.0.0.3 修）：
+
+1. `App.xaml` 必须合并 `XamlControlsResources`，否则所有内置控件样式缺失，启动直接 `XamlParseException`；
+2. `AccentFillColorDefaultBrush` 是 WinUI 2 的资源键，WinUI 3 里不存在，要用 `SystemAccentColor` 或写死色值。
