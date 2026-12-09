@@ -19,7 +19,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.201'
 
       - name: 版本号（tag v1.2.3 → 1.2.3）
         shell: pwsh
