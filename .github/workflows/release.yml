@@ -1,0 +1,131 @@
+name: release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: 打包并发布 Release
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 版本号（tag v1.2.3 → 1.2.3）
+        shell: pwsh
+        run: |
+          $v = $env:VERSION.TrimStart('v')
+          if ($v -notmatch '^\d+\.\d+\.\d+') { $v = '0.0.1' }
+          "APP_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: 把版本写进包清单
+        shell: pwsh
+        run: |
+          $p = 'src\Ebbinghaus.App\Package.appxmanifest'
+          $c = Get-Content $p -Raw
+          $c = $c -replace 'Version="\d+\.\d+\.\d+\.\d+"', "Version=`"$env:APP_VERSION.0`""
+          Set-Content $p $c -Encoding utf8NoBOM -NoNewline
+
+      - name: 发布绿色版（免证书、解压即用）
+        run: >
+          dotnet publish src\Ebbinghaus.App\Ebbinghaus.App.csproj
+          -c Release -r win-x64 --self-contained true -p:Platform=x64
+          -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
+          -p:PublishReadyToRun=false -o out\portable
+
+      - name: 发布 MSIX
+        run: >
+          dotnet publish src\Ebbinghaus.App\Ebbinghaus.App.csproj
+          -c Release -r win-x64 --self-contained true -p:Platform=x64
+          -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false
+          -p:AppxBundle=Never -p:WindowsAppSDKSelfContained=true -o out\pkg
+
+      - name: 压缩绿色版
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out\dist | Out-Null
+          Compress-Archive -Path out\portable\* -DestinationPath "out\dist\Ebbinghaus-$env:APP_VERSION-win-x64-portable.zip" -CompressionLevel Optimal
+      - name: 还原签名证书（有 secret 才签）
+        id: cert
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:PFX_BASE64)) {
+            Write-Host '未配置 SIGNING_PFX_BASE64，本次发布为未签名包。'
+            "signed=false" | Out-File $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          [IO.File]::WriteAllBytes("$PWD\signing.pfx", [Convert]::FromBase64String($env:PFX_BASE64))
+          "signed=true" | Out-File $env:GITHUB_OUTPUT -Append
+
+      - name: 签名 MSIX
+        if: steps.cert.outputs.signed == 'true'
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+        run: |
+          $msix = Get-ChildItem src\Ebbinghaus.App\AppPackages -Recurse -Filter *.msix | Select-Object -First 1
+          $signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+                       Where-Object FullName -match 'x64' | Select-Object -First 1).FullName
+          & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com `
+              /f "$PWD\signing.pfx" /p $env:PFX_PASSWORD $msix.FullName
+          if ($LASTEXITCODE -ne 0) { throw '签名失败' }
+          Copy-Item $msix.FullName "out\dist\Ebbinghaus-$env:APP_VERSION-x64.msix"
+
+      - name: 清理证书
+        if: always()
+        shell: pwsh
+        run: Remove-Item "$PWD\signing.pfx" -Force -ErrorAction SilentlyContinue
+      - name: 生成 appinstaller（自动更新清单）
+        if: steps.cert.outputs.signed == 'true'
+        shell: pwsh
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          $v = "$env:APP_VERSION.0"
+          $base = "https://github.com/$env:REPO/releases/latest/download"
+          $msix = "Ebbinghaus-$env:APP_VERSION-x64.msix"
+          $lines = @(
+            '<?xml version="1.0" encoding="utf-8"?>',
+            "<AppInstaller Uri=`"$base/$msix`" Version=`"$v`" xmlns=`"http://schemas.microsoft.com/appx/appinstaller/2018`">",
+            "  <MainPackage Name=`"Ebbinghaus.App`" Version=`"$v`" Publisher=`"CN=Ebbinghaus`" ProcessorArchitecture=`"x64`" Uri=`"$base/$msix`" />",
+            "  <UpdateSettings>",
+            "    <OnLaunch HoursBetweenUpdateChecks=`"12`" />",
+            "    <AutomaticBackgroundTask />",
+            "  </UpdateSettings>",
+            "</AppInstaller>"
+          )
+          Set-Content 'out\dist\Ebbinghaus.appinstaller' ($lines -join "`n") -Encoding utf8NoBOM
+      - name: 发布到 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Ebbinghaus ${{ env.APP_VERSION }}
+          draft: false
+          generate_release_notes: true
+          files: |
+            out/dist/**
+          body: |
+            ## 安装方式
+
+            **推荐：绿色版（免证书）**
+            1. 下载 `Ebbinghaus-${{ env.APP_VERSION }}-win-x64-portable.zip`
+            2. 解压到任意目录（建议 `D:\Apps\Ebbinghaus`）
+            3. 双击 `Ebbinghaus.App.exe`
+
+            **可选：MSIX 安装包**
+            - 已签名：下载 `.msix` 直接双击安装
+            - 未签名/自签：需先信任仓库附带的 `.cer`，再执行 `Add-AppxPackage`
+
+            > 未签名包在 Windows 11 上可能需要开启「开发者模式」或「旁加载应用」。

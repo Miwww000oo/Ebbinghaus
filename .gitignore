@@ -1,0 +1,27 @@
+.vs/
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+*.appx
+*.msix
+*.msixbundle
+*.cer
+
+# 构建产物与本地验证目录
+out/
+AppPackages/
+*.msix
+*.msixupload
+*.msixbundle
+*.appx
+*.appinstaller
+
+# 签名材料：私钥永不入库
+*.pfx
+*.p12
+*.snk
+*.pvk
+# 公钥证书可以入库（供用户信任自签包）
+!*.cer

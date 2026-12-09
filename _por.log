@@ -1,0 +1,10 @@
+  正在确定要还原的项目…
+  已还原 C:\Users\Administrator\Desktop\2323\Ebbinghaus\src\Ebbinghaus.Domain\Ebbinghaus.Domain.csproj (用时 513 毫秒)。
+  已还原 C:\Users\Administrator\Desktop\2323\Ebbinghaus\src\Ebbinghaus.Application\Ebbinghaus.Application.csproj (用时 563 毫秒)。
+  已还原 C:\Users\Administrator\Desktop\2323\Ebbinghaus\src\Ebbinghaus.App\Ebbinghaus.App.csproj (用时 653 毫秒)。
+  已还原 C:\Users\Administrator\Desktop\2323\Ebbinghaus\src\Ebbinghaus.Infrastructure\Ebbinghaus.Infrastructure.csproj (用时 728 毫秒)。
+  Ebbinghaus.Domain -> C:\Users\Administrator\Desktop\2323\Ebbinghaus\src\Ebbinghaus.Domain\bin\x64\Release\net10.0\Ebbinghaus.Domain.dll
+  Ebbinghaus.Application -> C:\Users\Administrator\Desktop\2323\Ebbinghaus\src\Ebbinghaus.Application\bin\x64\Release\net10.0\Ebbinghaus.Application.dll
+  Ebbinghaus.Infrastructure -> C:\Users\Administrator\Desktop\2323\Ebbinghaus\src\Ebbinghaus.Infrastructure\bin\x64\Release\net10.0\Ebbinghaus.Infrastructure.dll
+  Ebbinghaus.App -> C:\Users\Administrator\Desktop\2323\Ebbinghaus\src\Ebbinghaus.App\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\Ebbinghaus.App.dll
+  Ebbinghaus.App -> C:\Users\Administrator\Desktop\2323\Ebbinghaus\out\portable\

@@ -1,0 +1,100 @@
+<Page
+    x:Class="Ebbinghaus.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16">
+
+            <InfoBar IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" Message="{Binding ErrorMessage}"
+                     Severity="Error" IsClosable="True"/>
+
+            <Border Style="{StaticResource CardBorder}" Padding="22">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="外观" Style="{StaticResource SectionTitle}"/>
+                    <ComboBox x:Name="ThemeCombo" Width="220" HorizontalAlignment="Left"
+                              ItemsSource="{Binding ThemeOptions}"
+                              SelectedIndex="{Binding ThemeIndex, Mode=OneWay}"
+                              SelectionChanged="OnThemeChanged"/>
+                    <TextBlock Text="主题切换会立即生效，同时写入本地设置。"
+                               Style="{StaticResource TinyCaption}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="22">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="学习计划" Style="{StaticResource SectionTitle}"/>
+                    <Grid ColumnSpacing="18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="每日复习目标（张）" Style="{StaticResource MutedCaption}"/>
+                            <NumberBox x:Name="GoalBox" Value="{Binding DailyGoal, Mode=OneWay}"
+                                       Minimum="1" Maximum="500" SmallChange="1"
+                                       SpinButtonPlacementMode="Inline"
+                                       ValueChanged="OnDailyGoalChanged"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="每日新卡上限（张）" Style="{StaticResource MutedCaption}"/>
+                            <NumberBox x:Name="NewCardsBox" Value="{Binding NewCardsPerDay, Mode=OneWay}"
+                                       Minimum="0" Maximum="200" SmallChange="1"
+                                       SpinButtonPlacementMode="Inline"
+                                       ValueChanged="OnNewCardsChanged"/>
+                        </StackPanel>
+                    </Grid>
+                    <ToggleSwitch x:Name="StartWithReviewSwitch" Header="启动应用后直接进入复习"
+                                  IsOn="{Binding StartWithReview, Mode=OneWay}"
+                                  Toggled="OnStartWithReviewToggled"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardBorder}" Padding="22">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="数据与备份" Style="{StaticResource SectionTitle}"/>
+
+                    <TextBlock Text="数据目录" Style="{StaticResource MutedCaption}"/>
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{ThemeResource AppCanvasBrush}" CornerRadius="8" Padding="12,8">
+                            <TextBlock Text="{Binding DataDirectory}" Style="{StaticResource TinyCaption}"
+                                       TextWrapping="Wrap"/>
+                        </Border>
+                        <Button Grid.Column="1" Content="复制" Click="OnCopyDataDirectory"/>
+                    </Grid>
+
+                    <TextBlock Text="附件目录" Style="{StaticResource MutedCaption}"/>
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{ThemeResource AppCanvasBrush}" CornerRadius="8" Padding="12,8">
+                            <TextBlock Text="{Binding AttachmentsDirectory}" Style="{StaticResource TinyCaption}"
+                                       TextWrapping="Wrap"/>
+                        </Border>
+                        <Button Grid.Column="1" Content="复制" Click="OnCopyAttachmentsDirectory"/>
+                    </Grid>
+
+                    <TextBlock Text="{Binding BackupHintText}" Style="{StaticResource TinyCaption}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Content="导出备份" Click="OnExportBackup"
+                                Style="{StaticResource AccentButtonStyle}"/>
+                        <Button Content="从备份恢复" Click="OnRestoreBackup"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="版本" Style="{StaticResource TinyCaption}"/>
+                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource TinyCaption}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <InfoBar IsOpen="{Binding IsNoticeOpen}" Message="{Binding NoticeMessage}" Severity="Success"
+                     IsClosable="True" Closed="OnNoticeClosed"/>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

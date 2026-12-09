@@ -1,0 +1,106 @@
+<Page
+    x:Class="Ebbinghaus.App.Views.LibraryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <InfoBar Grid.Row="0" IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" Message="{Binding ErrorMessage}"
+                 Severity="Error" IsClosable="True" Margin="0,0,0,12"/>
+
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" PlaceholderText="搜索标题、正文或标签" TextChanged="OnKeywordChanged"
+                         VerticalAlignment="Center"/>
+                <ComboBox Grid.Column="1" Width="170" PlaceholderText="全部标签"
+                          ItemsSource="{Binding TagOptions}" SelectedItem="{Binding SelectedTag, Mode=TwoWay}"
+                          SelectionChanged="OnTagChanged" VerticalAlignment="Center"/>
+                <ToggleSwitch Grid.Column="2" OnContent="只看收藏" OffContent="只看收藏"
+                              IsOn="{Binding OnlyFavorite, Mode=TwoWay}" Toggled="OnFavoriteToggled"
+                              VerticalAlignment="Center"/>
+                <Button Grid.Column="3" Content="清除筛选" Click="OnClearFilters" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Text="{Binding CountText}" Style="{StaticResource SectionTitle}" FontSize="14"/>
+                <TextBlock Text="点卡片进入编辑" Style="{StaticResource TinyCaption}" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Content="刷新" Click="OnRefreshClick"/>
+                <Button Click="OnCreateCard" Style="{StaticResource AccentButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE710;"/>
+                        <TextBlock Text="新建卡片"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="3" Style="{StaticResource CardBorder}" Padding="10">
+            <Grid>
+                <TextBlock Text="没有匹配的卡片，换个关键词或者新建一张。" Style="{StaticResource MutedCaption}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"/>
+                <ListView ItemsSource="{Binding Cards}" SelectionMode="None" IsItemClickEnabled="True"
+                          ItemClick="OnItemClick" Padding="0">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{ThemeResource AppCanvasBrush}" CornerRadius="14"
+                                    Padding="16" Margin="0,0,0,8">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="6">                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15"
+                                                       TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                                            <Border Style="{StaticResource ChipBorder}">
+                                                <TextBlock Text="{Binding KindText}" Style="{StaticResource ChipText}"/>
+                                            </Border>
+                                            <Border Style="{StaticResource ChipBorder}">
+                                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource ChipText}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Preview}" Style="{StaticResource MutedCaption}"
+                                                   MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Text="{Binding TagsText}" Style="{StaticResource TinyCaption}"
+                                                       Visibility="{Binding HasTags, Converter={StaticResource BoolToVisibility}}"/>
+                                            <TextBlock Text="{Binding DueText}" Style="{StaticResource TinyCaption}"/>
+                                            <TextBlock Text="{Binding UpdatedText}" Style="{StaticResource TinyCaption}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                                VerticalAlignment="Center">
+                                        <Button Click="OnToggleFavorite" Background="Transparent" BorderThickness="0"
+                                                ToolTipService.ToolTip="收藏 / 取消收藏">
+                                            <FontIcon Glyph="&#xE734;" FontSize="16"/>
+                                        </Button>
+                                        <Button Click="OnDeleteCard" Background="Transparent" BorderThickness="0"
+                                                ToolTipService.ToolTip="删除这张卡片">
+                                            <FontIcon Glyph="&#xE74D;" FontSize="16"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

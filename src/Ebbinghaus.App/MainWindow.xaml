@@ -1,0 +1,110 @@
+<Window
+    x:Class="Ebbinghaus.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="Ebbinghaus">
+
+    <Grid Background="{ThemeResource AppCanvasBrush}">
+        <NavigationView x:Name="RootNavigation"
+                        IsBackButtonVisible="Collapsed"
+                        IsSettingsVisible="False"
+                        PaneDisplayMode="Left"
+                        IsPaneToggleButtonVisible="False"
+                        OpenPaneLength="248"
+                        CompactPaneLength="72"
+                        Background="{ThemeResource SidebarBrush}"
+                        SelectionChanged="RootNavigation_SelectionChanged">
+            <NavigationView.PaneHeader>
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="20,22,12,24">
+                    <Border Width="38" Height="38" CornerRadius="13"
+                            Background="#4456C7">
+                        <FontIcon Glyph="&#xE8D4;" FontSize="19" Foreground="White"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="Ebbinghaus" FontSize="17" FontWeight="SemiBold"/>
+                        <TextBlock Text="SMART MEMORY" FontSize="9" CharacterSpacing="150"
+                                   Foreground="{ThemeResource MutedTextBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+            </NavigationView.PaneHeader>
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="学习首页" Tag="home">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;"/></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="我的知识库" Tag="library">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;"/></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="今日复习" Tag="review">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE823;"/></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="学习统计" Tag="statistics">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;"/></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="学习日历" Tag="calendar">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE787;"/></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="设置" Tag="settings">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+            <Grid Padding="30,22,34,28">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Name="PageTitle" Text="学习首页" FontSize="27" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="PageSubtitle" Text="让今天的每一次学习，都成为长期记忆。"
+                                   Foreground="{ThemeResource MutedTextBrush}" FontSize="13"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                                VerticalAlignment="Center">
+                        <Button x:Name="ThemeButton" Click="ThemeButton_Click"
+                                ToolTipService.ToolTip="切换浅色 / 深色主题">
+                            <FontIcon Glyph="&#xE793;"/>
+                        </Button>
+                        <Button x:Name="AddKnowledgeButton" Click="AddButton_Click"
+                                Style="{StaticResource AccentButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE710;"/>
+                                <TextBlock Text="添加知识"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <Frame x:Name="ContentFrame" Grid.Row="1" Navigated="ContentFrame_Navigated"/>
+
+                <Border x:Name="LoadingOverlay" Grid.RowSpan="2"
+                        Background="{ThemeResource AppCanvasBrush}">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Spacing="16" MaxWidth="380">
+                        <ProgressBar IsIndeterminate="True" Width="200" Height="6"
+                                     HorizontalAlignment="Center"/>
+                        <TextBlock Text="正在准备你的知识库…" HorizontalAlignment="Center"
+                                   FontSize="13" Foreground="{ThemeResource MutedTextBrush}"/>
+                        <TextBlock x:Name="LoadingErrorText" Visibility="Collapsed"
+                                   HorizontalAlignment="Center" TextWrapping="Wrap"
+                                   FontSize="12" Foreground="{ThemeResource MutedTextBrush}"/>
+                        <Button x:Name="RetryButton" Content="重新初始化" Visibility="Collapsed"
+                                HorizontalAlignment="Center" Click="RetryButton_Click"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

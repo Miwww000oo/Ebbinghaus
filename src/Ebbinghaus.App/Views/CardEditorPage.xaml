@@ -1,0 +1,90 @@
+<Page
+    x:Class="Ebbinghaus.App.Views.CardEditorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16">
+
+            <InfoBar IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" Message="{Binding ErrorMessage}"
+                     Severity="Error" IsClosable="True"/>
+
+            <Border Style="{StaticResource CardBorder}" Padding="24">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding HeaderText}" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding HintText}" Style="{StaticResource MutedCaption}"/>
+                    <TextBlock Text="{Binding MetaText}" Style="{StaticResource TinyCaption}"
+                               Visibility="{Binding HasMeta, Converter={StaticResource BoolToVisibility}}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="24">
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="卡片类型" Style="{StaticResource MutedCaption}"/>
+                        <ComboBox Width="220" HorizontalAlignment="Left"
+                                  ItemsSource="{Binding KindOptions}" DisplayMemberPath="Label"
+                                  SelectedIndex="{Binding KindIndex, Mode=TwoWay}" SelectionChanged="OnKindChanged"/>
+                        <TextBlock Text="{Binding KindHint}" Style="{StaticResource TinyCaption}"/>
+                    </StackPanel>
+                    <TextBox x:Name="FrontBox" Header="正面 / 提示" Text="{Binding Front, Mode=TwoWay}" AcceptsReturn="True"
+                             TextWrapping="Wrap" MinHeight="90"
+                             PlaceholderText="先写一个能唤起记忆的提示"/>
+                    <TextBox x:Name="BackBox" Header="背面 / 答案" Text="{Binding Back, Mode=TwoWay}" AcceptsReturn="True"
+                             TextWrapping="Wrap" MinHeight="110"
+                             PlaceholderText="再写要记住的内容，复习时评分决定下次时间"/>                    <TextBox x:Name="NotesBox" Header="备注（可选）" Text="{Binding Notes, Mode=TwoWay}" AcceptsReturn="True"
+                             TextWrapping="Wrap" MinHeight="70"
+                             PlaceholderText="补充说明、例句或易错点"/>
+                    <TextBox x:Name="TagsBox" Header="标签" Text="{Binding TagsText, Mode=TwoWay}"
+                             PlaceholderText="用逗号或空格分隔，例如：英语 语法 时态"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="24">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="配图" Style="{StaticResource SectionTitle}"/>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="180" Height="130" CornerRadius="12"
+                                Background="{ThemeResource AppCanvasBrush}"
+                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
+                            <Image Source="{Binding ImageFullPath}" Stretch="Uniform" Margin="6"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ImageHint}" Style="{StaticResource MutedCaption}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="选择图片" Click="OnPickImage"/>
+                                <Button Content="清除图片" Click="OnClearImage" IsEnabled="{Binding HasImage}"/>
+                            </StackPanel>
+                            <TextBlock Text="支持 png / jpg / gif / bmp / webp，图片会复制到数据目录。"
+                                       Style="{StaticResource TinyCaption}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Click="OnSave" Style="{StaticResource AccentButtonStyle}" MinWidth="120">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE74E;"/>
+                            <TextBlock Text="保存"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Content="重置复习进度" Click="OnResetSchedule"
+                            Visibility="{Binding CanResetSchedule, Converter={StaticResource BoolToVisibility}}"/>
+                    <ProgressBar IsIndeterminate="True" Width="70" Height="4"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                                 VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="返回" Click="OnBack" HorizontalAlignment="Right"/>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

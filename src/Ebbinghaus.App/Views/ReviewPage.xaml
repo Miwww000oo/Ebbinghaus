@@ -1,0 +1,157 @@
+<Page
+    x:Class="Ebbinghaus.App.Views.ReviewPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid x:Name="RootGrid" IsTabStop="True" KeyDown="OnKeyDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <InfoBar Grid.Row="0" IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" Message="{Binding ErrorMessage}"
+                 Severity="Error" IsClosable="True" Margin="0,0,0,10"/>
+
+        <Grid Grid.Row="1">
+
+            <Border Style="{StaticResource CardBorder}" Padding="34" MaxWidth="540"
+                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                    <FontIcon Glyph="&#xE8D4;" FontSize="42"
+                              HorizontalAlignment="Center"/>
+                    <TextBlock Text="今天没有到期卡片" FontSize="19" FontWeight="SemiBold"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="按照艾宾浩斯节奏，休息也是计划的一部分。可以去添加新知识，或整理已有卡片。"
+                               Style="{StaticResource MutedCaption}" TextAlignment="Center" MaxWidth="360"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center"
+                                Margin="0,6,0,0">
+                        <Button Content="新建卡片" Click="OnCreateCard"
+                                Style="{StaticResource AccentButtonStyle}"/>
+                        <Button Content="浏览知识库" Click="OnOpenLibrary"/>
+                        <Button Content="刷新队列" Click="OnReload"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding IsReviewing, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Spacing="14">
+                    <Border Style="{StaticResource CardBorder}" Padding="26">
+                        <StackPanel Spacing="12">
+                            <Grid>
+                                <TextBlock Text="{Binding PositionText}" Style="{StaticResource TinyCaption}"/>
+                                <TextBlock Text="空格显示答案 · 1/2/3/4 评分" HorizontalAlignment="Right"
+                                           Style="{StaticResource TinyCaption}"/>
+                            </Grid>
+                            <ProgressBar Value="{Binding ProgressValue}" Maximum="{Binding ProgressMaximum}"
+                                         Height="6"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Style="{StaticResource ChipBorder}">
+                                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource ChipText}"/>
+                                </Border>
+                                <TextBlock Text="{Binding TagsText}" Style="{StaticResource TinyCaption}"
+                                           VerticalAlignment="Center"
+                                           Visibility="{Binding HasTags, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding FrontText}" FontSize="26" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" Margin="0,10,0,0"/>                            <Border Background="{ThemeResource AppCanvasBrush}" CornerRadius="14"
+                                    Padding="18" Margin="0,6,0,0"
+                                    Visibility="{Binding IsAnswerVisible, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="答案" Style="{StaticResource TinyCaption}"/>
+                                    <TextBlock Text="{Binding BackText}" FontSize="18" TextWrapping="Wrap"/>
+                                    <Image Source="{Binding ImageFullPath}" MaxHeight="220" Stretch="Uniform"
+                                           HorizontalAlignment="Left"
+                                           Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}"/>
+                                    <StackPanel Spacing="6"
+                                                Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="备注" Style="{StaticResource TinyCaption}"/>
+                                        <TextBlock Text="{Binding NotesText}" Style="{StaticResource MutedCaption}"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Button Content="显示答案（空格）" Click="OnShowAnswer" Margin="0,8,0,0"
+                                    HorizontalAlignment="Left" Style="{StaticResource AccentButtonStyle}"
+                                    Visibility="{Binding IsAnswerVisible, Converter={StaticResource InverseBoolToVisibility}}"/>                            <Grid ColumnSpacing="10" Margin="0,8,0,0"
+                                  Visibility="{Binding IsAnswerVisible, Converter={StaticResource BoolToVisibility}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Command="{Binding RateByParameterCommand}" CommandParameter="0"
+                                        IsEnabled="{Binding CanRate}" HorizontalAlignment="Stretch">
+                                    <StackPanel Spacing="2" Margin="0,6">
+                                        <TextBlock Text="忘记 1" FontSize="12" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding AgainInterval}" FontSize="11" HorizontalAlignment="Center"
+                                                   Foreground="{ThemeResource MutedTextBrush}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" Command="{Binding RateByParameterCommand}" CommandParameter="1"
+                                        IsEnabled="{Binding CanRate}" HorizontalAlignment="Stretch">
+                                    <StackPanel Spacing="2" Margin="0,6">
+                                        <TextBlock Text="困难 2" FontSize="12" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding HardInterval}" FontSize="11" HorizontalAlignment="Center"
+                                                   Foreground="{ThemeResource MutedTextBrush}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Command="{Binding RateByParameterCommand}" CommandParameter="2"
+                                        IsEnabled="{Binding CanRate}" HorizontalAlignment="Stretch">
+                                    <StackPanel Spacing="2" Margin="0,6">
+                                        <TextBlock Text="记住 3" FontSize="12" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding GoodInterval}" FontSize="11" HorizontalAlignment="Center"
+                                                   Foreground="{ThemeResource MutedTextBrush}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="3" Command="{Binding RateByParameterCommand}" CommandParameter="3"
+                                        IsEnabled="{Binding CanRate}" HorizontalAlignment="Stretch">
+                                    <StackPanel Spacing="2" Margin="0,6">
+                                        <TextBlock Text="简单 4" FontSize="12" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding EasyInterval}" FontSize="11" HorizontalAlignment="Center"
+                                                   Foreground="{ThemeResource MutedTextBrush}"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+            <Border Style="{StaticResource CardBorder}" Padding="34" MaxWidth="540"
+                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                    <FontIcon Glyph="&#xE930;" FontSize="42" HorizontalAlignment="Center"/>
+                    <TextBlock Text="本轮复习完成" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                    <Grid ColumnSpacing="30" HorizontalAlignment="Center" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="完成张数" Style="{StaticResource MutedCaption}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding CompletedCountText}" Style="{StaticResource MetricValue}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="平均用时" Style="{StaticResource MutedCaption}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding AverageTimeText}" Style="{StaticResource MetricValue}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding CompletedHint}" Style="{StaticResource MutedCaption}"
+                               TextAlignment="Center" MaxWidth="360"/>                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center"
+                                Margin="0,6,0,0">
+                        <Button Content="再来一轮" Click="OnReload" Style="{StaticResource AccentButtonStyle}"/>
+                        <Button Content="查看统计" Click="OnOpenStatistics"/>
+                        <Button Content="回到首页" Click="OnOpenDashboard"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

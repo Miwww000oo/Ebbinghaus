@@ -1,0 +1,140 @@
+<Page
+    x:Class="Ebbinghaus.App.Views.StatisticsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16">
+
+            <InfoBar IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" Message="{Binding ErrorMessage}"
+                     Severity="Error" IsClosable="True"/>
+
+            <Grid ColumnSpacing="14" RowSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="总卡片" Style="{StaticResource MutedCaption}"/>
+                        <TextBlock Text="{Binding TotalCardsText}" Style="{StaticResource MetricValue}"/>
+                        <TextBlock Text="知识库里的全部内容" Style="{StaticResource TinyCaption}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource CardBorder}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="总复习" Style="{StaticResource MutedCaption}"/>
+                        <TextBlock Text="{Binding TotalReviewsText}" Style="{StaticResource MetricValue}"/>
+                        <TextBlock Text="累计提交的评分数" Style="{StaticResource TinyCaption}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="留存率" Style="{StaticResource MutedCaption}"/>
+                        <TextBlock Text="{Binding RetentionText}" Style="{StaticResource MetricValue}"/>
+                        <TextBlock Text="记得越牢，曲线越平" Style="{StaticResource TinyCaption}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="平均用时" Style="{StaticResource MutedCaption}"/>
+                        <TextBlock Text="{Binding AverageTimeText}" Style="{StaticResource MetricValue}"/>
+                        <TextBlock Text="每张卡片的平均时间" Style="{StaticResource TinyCaption}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource CardBorder}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="当前连续" Style="{StaticResource MutedCaption}"/>
+                        <TextBlock Text="{Binding CurrentStreakText}" Style="{StaticResource MetricValue}"/>
+                        <TextBlock Text="保持节奏" Style="{StaticResource TinyCaption}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="最长连续" Style="{StaticResource MutedCaption}"/>
+                        <TextBlock Text="{Binding LongestStreakText}" Style="{StaticResource MetricValue}"/>
+                        <TextBlock Text="历史最好成绩" Style="{StaticResource TinyCaption}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Border Style="{StaticResource CardBorder}" Padding="22">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <TextBlock Text="近 14 天复习量" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{Binding RangeText}" HorizontalAlignment="Right"
+                                   Style="{StaticResource TinyCaption}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Trend}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="6"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Spacing="6" Width="36"
+                                                ToolTipService.ToolTip="{Binding Tooltip}">
+                                        <Border Height="140" VerticalAlignment="Bottom" CornerRadius="6"
+                                                Background="{ThemeResource AppCanvasBrush}">
+                                            <Border Height="{Binding BarHeight}" VerticalAlignment="Bottom"
+                                                    CornerRadius="6" Background="#4456C7"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource TinyCaption}"
+                                                   HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding ValueText}" Style="{StaticResource TinyCaption}"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock Text="{Binding TrendPeakText}" Style="{StaticResource TinyCaption}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardBorder}" Padding="22">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <TextBlock Text="评分分布" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{Binding SessionTotalText}" HorizontalAlignment="Right"
+                                   Style="{StaticResource TinyCaption}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding RatingBars}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnSpacing="10" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="64"/>
+                                        <ColumnDefinition Width="60"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Label}"
+                                               Style="{StaticResource MutedCaption}" VerticalAlignment="Center"/>
+                                    <ProgressBar Grid.Column="1" Value="{Binding Percent}" Maximum="100"
+                                                 Height="8" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding CountText}"
+                                               Style="{StaticResource TinyCaption}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding ShareText}"
+                                               Style="{StaticResource TinyCaption}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="本次会话还没有评分，去复习几张卡片试试。"
+                               Style="{StaticResource MutedCaption}"
+                               Visibility="{Binding HasRatings, Converter={StaticResource InverseBoolToVisibility}}"/>
+                    <TextBlock Text="{Binding RatingHintText}" Style="{StaticResource TinyCaption}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
