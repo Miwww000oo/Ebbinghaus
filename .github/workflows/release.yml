@@ -36,16 +36,6 @@ jobs:
           $c = $c -replace 'Version="\d+\.\d+\.\d+\.\d+"', "Version=`"$env:APP_VERSION.0`""
           Set-Content $p $c -Encoding utf8NoBOM -NoNewline
 
-      - name: 诊断（逐项目还原定位）
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          dotnet --version
-          foreach ($p in @('src\Ebbinghaus.Domain\Ebbinghaus.Domain.csproj','src\Ebbinghaus.Application\Ebbinghaus.Application.csproj','src\Ebbinghaus.Infrastructure\Ebbinghaus.Infrastructure.csproj','src\Ebbinghaus.App\Ebbinghaus.App.csproj')) {
-            Write-Host "=== $p ==="
-            dotnet restore $p -v n 2>&1 | Select-Object -Last 25
-            Write-Host "exit=$LASTEXITCODE"
-          }
       - name: 发布绿色版（免证书、解压即用）
         run: >
           dotnet publish src\Ebbinghaus.App\Ebbinghaus.App.csproj
