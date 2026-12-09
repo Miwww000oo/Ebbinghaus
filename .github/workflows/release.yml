@@ -36,6 +36,12 @@ jobs:
           $c = $c -replace 'Version="\d+\.\d+\.\d+\.\d+"', "Version=`"$env:APP_VERSION.0`""
           Set-Content $p $c -Encoding utf8NoBOM -NoNewline
 
+      - name: 诊断 SDK 与 NuGet
+        shell: pwsh
+        run: |
+          dotnet --info
+          dotnet nuget list source
+          dotnet restore src\Ebbinghaus.App\Ebbinghaus.App.csproj -v n
       - name: 发布绿色版（免证书、解压即用）
         run: >
           dotnet publish src\Ebbinghaus.App\Ebbinghaus.App.csproj
