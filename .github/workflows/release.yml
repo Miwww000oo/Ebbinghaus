@@ -13,7 +13,7 @@ jobs:
     name: 打包并发布 Release
     runs-on: windows-latest
     env:
-      VERSION: ${{ github.ref_name }}
+      TAG_NAME: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,7 +24,7 @@ jobs:
       - name: 版本号（tag v1.2.3 → 1.2.3）
         shell: pwsh
         run: |
-          $v = $env:VERSION.TrimStart('v')
+          $v = $env:TAG_NAME.TrimStart('v')
           if ($v -notmatch '^\d+\.\d+\.\d+') { $v = '0.0.1' }
           "APP_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $parts = $v.Split("."); while ($parts.Count -lt 4) { $parts += "0" }
