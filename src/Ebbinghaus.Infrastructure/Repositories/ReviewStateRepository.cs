@@ -31,25 +31,50 @@ public sealed class ReviewStateRepository(EbbinghausDbContext db) : IReviewState
     public async Task<IReadOnlyList<ReviewState>> GetDueAsync(
         DateTimeOffset until,
         int limit,
+        int maxNew,
         CancellationToken cancellationToken = default)
     {
         if (limit <= 0)
             return Array.Empty<ReviewState>();
 
-        return await db.ReviewStates
-            .AsNoTracking()
-            .Where(x => x.NextReviewAt <= until)
-            .OrderBy(x => x.NextReviewAt)
-            .ThenBy(x => x.MemoryItemId)
+        var reviewDue = await ActiveStates()
+            .Where(s => s.NextReviewAt <= until && s.Status != ReviewCardStatus.New)
+            .OrderBy(s => s.NextReviewAt)
+            .ThenBy(s => s.MemoryItemId)
             .Take(limit)
             .ToListAsync(cancellationToken);
+
+        if (maxNew <= 0)
+            return reviewDue;
+
+        var newDue = await ActiveStates()
+            .Where(s => s.NextReviewAt <= until && s.Status == ReviewCardStatus.New)
+            .OrderBy(s => s.NextReviewAt)
+            .ThenBy(s => s.MemoryItemId)
+            .Take(maxNew)
+            .ToListAsync(cancellationToken);
+
+        return reviewDue
+            .Concat(newDue)
+            .OrderBy(x => x.NextReviewAt)
+            .ThenBy(x => x.MemoryItemId)
+            .ToList();
     }
 
     public Task<int> CountDueAsync(DateTimeOffset until, CancellationToken cancellationToken = default) =>
-        db.ReviewStates.CountAsync(x => x.NextReviewAt <= until, cancellationToken);
+        ActiveStates().CountAsync(s => s.NextReviewAt <= until, cancellationToken);
+
+    public Task<int> CountNewDueAsync(DateTimeOffset until, CancellationToken cancellationToken = default) =>
+        ActiveStates().CountAsync(s => s.Status == ReviewCardStatus.New && s.NextReviewAt <= until, cancellationToken);
 
     public Task<int> CountNewAsync(CancellationToken cancellationToken = default) =>
-        db.ReviewStates.CountAsync(x => x.Status == ReviewCardStatus.New, cancellationToken);
+        ActiveStates().CountAsync(s => s.Status == ReviewCardStatus.New, cancellationToken);
+
+    private IQueryable<ReviewState> ActiveStates() =>
+        from s in db.ReviewStates.AsNoTracking()
+        join m in db.MemoryItems on s.MemoryItemId equals m.Id
+        where m.DeletedAt == null
+        select s;
 
     public void Add(ReviewState state)
     {

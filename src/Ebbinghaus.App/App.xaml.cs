@@ -1,6 +1,10 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
+using Ebbinghaus.App.Controls;
+using Ebbinghaus.App.Helpers;
+using Ebbinghaus.App.Splash;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -8,7 +12,12 @@ namespace Ebbinghaus.App;
 
 public partial class App : Microsoft.UI.Xaml.Application
 {
-    private Window? _window;
+    private MainWindow? _window;
+    private MainShell? _shell;
+    private SplashConfig _splashConfig = SplashConfig.Default;
+    private Stopwatch? _startupWatch;
+    private Task? _dataInitialization;
+    private bool _starting;
 
     public App()
     {
@@ -19,10 +28,10 @@ public partial class App : Microsoft.UI.Xaml.Application
         TaskScheduler.UnobservedTaskException += (_, e) => LogError("UnobservedTask", e.Exception);
     }
 
-    /// <summary>当前主窗口，供文件选择器取窗口句柄、主题切换取根元素。</summary>
-    public static Window? MainWindow { get; private set; }
+    /// <summary>当前主窗口，供文件选择器取窗口句柄、主题切换取根元素、页面切页与打开编辑器。</summary>
+    public static Ebbinghaus.App.MainWindow? MainWindow { get; private set; }
 
-    public static FrameworkElement? RootElement => MainWindow?.Content as FrameworkElement;
+    public static FrameworkElement? RootElement => MainWindow?.RootElement;
 
     public static IntPtr MainWindowHandle
     {
@@ -43,13 +52,22 @@ public partial class App : Microsoft.UI.Xaml.Application
     {
         try
         {
-            var window = new MainWindow();
-            MainWindow = window;
-            _window = window;
+            _startupWatch = Stopwatch.StartNew();
 
-            // 先显示窗口（带加载遮罩），再异步初始化数据服务，避免启动期白屏。
+            FrameProbe.Start();
+            // 探针启用时 Start 里有一段 30ms 自旋标定，这一段不该算进启动成本。
+            FrameProbe.Note($"启动 · 探针标定 {_startupWatch.ElapsedMilliseconds} ms");
+
+            // 轻量窗口的视觉树里只有启动画面；主界面控件在启动画面上屏之后才创建。
+            _splashConfig = SplashConfigLoader.Load();
+            var window = new MainWindow(_splashConfig);
+            _window = window;
+            MainWindow = window;
+            window.Splash.RetryRequested += (_, _) => _ = RunStartupAsync();
             window.Activate();
-            _ = StartAsync(window);
+            NoteStartup("轻量窗口激活");
+
+            _ = StartAfterSplashFrameAsync();
         }
         catch (Exception ex)
         {
@@ -57,17 +75,90 @@ public partial class App : Microsoft.UI.Xaml.Application
             throw;
         }
     }
-    private static async Task StartAsync(MainWindow window)
+
+    private async Task StartAfterSplashFrameAsync()
     {
+        // 60ms 让静止标识完成窗口淡入；随后立即在后台启动数据服务与模型预热，
+        // 让它与加载弧线首帧、主界面 XAML 创建并行，而不是排成一条串行关键路径。
+        await Task.Delay(60);
+        _dataInitialization = Task.Run(() => AppServices.InitializeAsync());
+        _window?.Splash.ShowLoading(_splashConfig);
+        await Task.Delay(30);
+        await RunStartupAsync();
+    }
+
+    private async Task RunStartupAsync()
+    {
+        var window = _window;
+        if (_starting || window is null)
+            return;
+
+        _starting = true;
         try
         {
-            await window.InitializeAsync();
+            if (_dataInitialization is null || _dataInitialization.IsFaulted || _dataInitialization.IsCanceled)
+                _dataInitialization = Task.Run(() => AppServices.InitializeAsync());
+
+            if (_shell is null)
+            {
+                _shell = new MainShell(window);
+                NoteStartup("主界面已创建");
+            }
+
+            if (!await _shell.InitializeAsync(window.Splash, _dataInitialization))
+                return;
+            NoteStartup("主界面初始化完成");
+
+            // 主界面此时才进入视觉树。1% 不透明度让它在启动画面后方完成真实布局与合成，
+            // 随后恢复不透明，再淡出启动画面；整个过程不会露出白屏或黑屏。
+            window.AttachShell(_shell);
+            NoteStartup("主界面已挂载");
+            await _shell.WaitForShellReadyAsync();
+            NoteStartup("主界面已绘制");
+
+            window.RevealShell();
+            NoteStartup("主界面已恢复不透明");
+            await window.Splash.HideAsync();
+            window.RemoveSplash();
+            NoteStartup("启动画面已移除");
+            _shell.ScheduleIdlePrewarm();
         }
         catch (Exception ex)
         {
-            LogError("StartAsync", ex);
-            await ShowFatalAsync(window, "应用初始化失败", ex.Message);
+            LogError("RunStartupAsync", ex);
+
+            // 主界面创建失败时数据任务可能还在跑；观察它的异常，避免留下 UnobservedTaskException。
+            if (_dataInitialization is { IsFaulted: true })
+            {
+                try
+                {
+                    await _dataInitialization;
+                }
+                catch
+                {
+                    // 原始异常已经记录在启动日志里。
+                }
+            }
+
+            try
+            {
+                window.Splash.ShowFailure(_splashConfig);
+            }
+            catch
+            {
+                // 启动画面已经被移除时不再二次处理。
+            }
         }
+        finally
+        {
+            _starting = false;
+        }
+    }
+
+    private void NoteStartup(string phase)
+    {
+        if (_startupWatch is not null)
+            FrameProbe.Note($"启动 · {phase} {_startupWatch.ElapsedMilliseconds} ms");
     }
 
     private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)

@@ -1,0 +1,228 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:glass="using:Ebbinghaus.App.Controls">
+
+    <!--
+        液态玻璃容器模板（Windows 10 / 11 通用，纯 XAML 画刷，无 Win2D 与原生着色器依赖）。
+        自下而上的层：Acrylic 机身 → 纵深渐变 → 软边折射圈 → 定向斜面光 →
+        棱镜色散 → 顶部高光 → 内容 → 描边。
+        每一层的轮廓都由 SquirclePath 按连续曲率（超椭圆）自己描，容器本身不再做圆角裁剪；
+        所有装饰层不参与命中测试。
+        顶部高光放在 Canvas 里并由代码定尺寸，绝不影响容器自身的大小。
+        悬停不再有任何反馈：悬停边、指针跟随光、悬停浮起都已去掉。
+    -->
+    <ControlTemplate x:Key="LiquidGlassPanelTemplate" TargetType="glass:LiquidGlassPanel">
+        <Grid x:Name="Host">
+
+            <!-- 降级机身：真折射可用时整块隐藏。它必须待在 Root 之外 ——
+                 模板绑定的 Background 一旦被主题刷新推回 Root，就会把玻璃画刷顶掉；
+                 而且留在 Root 里还会被玻璃当成背景再折射一遍。 -->
+            <glass:SquirclePath x:Name="FallbackBody" Fill="{TemplateBinding Background}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Offset="{TemplateBinding StrokeOffset}" ReferenceInset="{TemplateBinding BodyInset}"
+                                Visibility="Collapsed"
+                                IsHitTestVisible="False"/>
+
+            <Border x:Name="Root" BorderThickness="{TemplateBinding BorderThickness}">
+                <Grid>
+                    <!-- 真折射机身：Background 只由代码设置。 -->
+                    <Border x:Name="GlassBody" IsHitTestVisible="False"/>
+
+                    <!-- 假玻璃与顶部高光容器：真折射激活或内容卡（!IsGlass）时不实例化内部几何层，降级到亚克力时由代码按需惰性构建 -->
+                    <Grid x:Name="FallbackDecorations" IsHitTestVisible="False" Visibility="Collapsed"/>
+
+                    <ContentPresenter x:Name="ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Padding="{TemplateBinding Padding}"
+                                      Foreground="{TemplateBinding Foreground}"/>
+                </Grid>
+            </Border>
+
+            <!-- 描边：贴在面板边缘的一圈，轮廓与着色器画出来的机身同源 -->
+            <glass:SquirclePath Stroke="{TemplateBinding BorderBrush}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                StrokeThickness="{Binding BorderThickness.Left, RelativeSource={RelativeSource TemplatedParent}}"
+                                Offset="{TemplateBinding StrokeOffset}" ReferenceInset="{TemplateBinding BodyInset}"
+                                IsHitTestVisible="False"/>
+        </Grid>
+    </ControlTemplate>
+
+    <!-- 降级机身各装饰层样式：全部走 ThemeResource 以便惰性创建后仍实时跟随深浅色主题切换 -->
+    <Style x:Key="LiquidDepthLayerStyle" TargetType="glass:SquirclePath">
+        <Setter Property="Fill" Value="{ThemeResource LiquidDepthBrush}"/>
+        <Setter Property="Offset" Value="1"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <Style x:Key="LiquidRimLayerStyle" TargetType="glass:SquirclePath">
+        <Setter Property="Stroke" Value="{ThemeResource LiquidRimBrush}"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <Style x:Key="LiquidBevelLayerStyle" TargetType="glass:SquirclePath">
+        <Setter Property="Stroke" Value="{ThemeResource LiquidBevelBrush}"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <Style x:Key="LiquidPrismLayerStyle" TargetType="glass:SquirclePath">
+        <Setter Property="Stroke" Value="{ThemeResource LiquidPrismBrush}"/>
+        <Setter Property="StrokeThickness" Value="1.5"/>
+        <Setter Property="Offset" Value="0.25"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <Style x:Key="LiquidSheenLayerStyle" TargetType="glass:SquirclePath">
+        <Setter Property="Fill" Value="{ThemeResource GlassSheenBrush}"/>
+        <Setter Property="Opacity" Value="0.55"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <Style x:Key="GlassPanelStyle" TargetType="glass:LiquidGlassPanel">
+        <Setter Property="Background" Value="{ThemeResource GlassFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="28"/>
+        <Setter Property="Padding" Value="22"/>
+        <Setter Property="ShadowDepth" Value="12"/>
+        <Setter Property="TintBrush" Value="{ThemeResource GlassTintBrush}"/>
+        <Setter Property="Template" Value="{StaticResource LiquidGlassPanelTemplate}"/>
+    </Style>
+
+    <Style x:Key="GlassCardStyle" TargetType="glass:LiquidGlassPanel">
+        <Setter Property="Background" Value="{ThemeResource GlassFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="22"/>
+        <Setter Property="Padding" Value="20"/>
+        <Setter Property="ShadowDepth" Value="10"/>
+        <Setter Property="TintBrush" Value="{ThemeResource GlassTintBrush}"/>
+        <Setter Property="Template" Value="{StaticResource LiquidGlassPanelTemplate}"/>
+    </Style>
+
+    <Style x:Key="GlassToolbarStyle" TargetType="glass:LiquidGlassPanel">
+        <Setter Property="Background" Value="{ThemeResource GlassFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="ShadowDepth" Value="8"/>
+        <Setter Property="TintBrush" Value="{ThemeResource GlassTintBrush}"/>
+        <Setter Property="Template" Value="{StaticResource LiquidGlassPanelTemplate}"/>
+    </Style>
+
+    <!-- 页面标题胶囊：按标题文字收宽的小玻璃胶囊，两端按短边一半收圆；
+         机身与按钮一样矮，折射带按矮控件收窄，否则整颗都会被弯成一团。 -->
+    <Style x:Key="TitleCapsuleStyle" TargetType="glass:LiquidGlassPanel" BasedOn="{StaticResource GlassToolbarStyle}">
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Padding" Value="22,7"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="BodyBrightness" Value="0"/>
+        <Setter Property="RefThickness" Value="12"/>
+        <Setter Property="RefFresnelRange" Value="16"/>
+        <Setter Property="GlareRange" Value="18"/>
+    </Style>
+
+    <!-- 输入控件的玻璃胶囊：把输入框 / 下拉框各自包成一块自己的玻璃（控件自身背景设成透明）。
+         机身与标题胶囊一样矮，折射带按矮控件收窄，否则整颗都会被弯成一团。
+         高度按「按钮那一排」对齐：内边距 2 + 里面控件 32 = 36，与 GlassButtonStyle 的最小高度一致。 -->
+    <Style x:Key="GlassFieldCapsuleStyle" TargetType="glass:LiquidGlassPanel" BasedOn="{StaticResource GlassToolbarStyle}">
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="2"/>
+        <Setter Property="BodyBrightness" Value="0"/>
+        <Setter Property="RefThickness" Value="12"/>
+        <Setter Property="RefFresnelRange" Value="16"/>
+        <Setter Property="GlareRange" Value="18"/>
+    </Style>
+
+    <!-- 内容卡：正文默认用它。近实心内容底 —— 玻璃是交互层的信号，内容不该冒充可点。 -->
+    <Style x:Key="ContentCardStyle" TargetType="glass:LiquidGlassPanel">
+        <Setter Property="IsGlass" Value="False"/>
+        <Setter Property="Background" Value="{ThemeResource ContentSurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeSoftBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="26"/>
+        <Setter Property="Padding" Value="22"/>
+        <Setter Property="ShadowDepth" Value="0"/>
+        <Setter Property="Template" Value="{StaticResource LiquidGlassPanelTemplate}"/>
+    </Style>
+
+    <Style x:Key="InsetCardStyle" TargetType="glass:LiquidGlassPanel">
+        <Setter Property="IsGlass" Value="False"/>
+        <Setter Property="Background" Value="{ThemeResource ContentSurfaceAltBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeSoftBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Padding" Value="14"/>
+        <Setter Property="ShadowDepth" Value="0"/>
+        <Setter Property="Template" Value="{StaticResource LiquidGlassPanelTemplate}"/>
+    </Style>
+
+    <!-- 可点的列表行：整行能点，所以整行是玻璃 —— 看到玻璃就知道这一层能点。 -->
+    <Style x:Key="GlassRowStyle" TargetType="glass:LiquidGlassPanel">
+        <Setter Property="Background" Value="{ThemeResource GlassFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Padding" Value="14"/>
+        <Setter Property="ShadowDepth" Value="6"/>
+        <Setter Property="RefThickness" Value="16"/>
+        <Setter Property="RefFresnelRange" Value="24"/>
+        <Setter Property="GlareRange" Value="20"/>
+        <Setter Property="TintBrush" Value="{ThemeResource GlassTintBrush}"/>
+        <Setter Property="Template" Value="{StaticResource LiquidGlassPanelTemplate}"/>
+    </Style>
+
+    <Style x:Key="GlassChipStyle" TargetType="glass:LiquidGlassPanel">
+        <Setter Property="Background" Value="{ThemeResource ChipFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Padding" Value="9,3"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="ShadowDepth" Value="0"/>
+        <Setter Property="BodyBrightness" Value="0"/>
+        <Setter Property="RefThickness" Value="8"/>
+        <Setter Property="RefFresnelRange" Value="10"/>
+        <Setter Property="GlareRange" Value="12"/>
+        <Setter Property="TintBrush" Value="{ThemeResource GlassTintBrush}"/>
+        <Setter Property="Template" Value="{StaticResource LiquidGlassPanelTemplate}"/>
+    </Style>
+
+    <Style x:Key="AmbientGlowStyle" TargetType="Ellipse">
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="Opacity" Value="0.9"/>
+    </Style>
+
+    <Style x:Key="CardBorder" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource ContentSurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Padding" Value="20"/>
+    </Style>
+
+    <Style x:Key="ChipBorder" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource ChipFillBrush}"/>
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Padding" Value="9,3"/>
+    </Style>
+
+    <Style x:Key="PlaneRowStyle" TargetType="Border">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="2,10"/>
+    </Style>
+</ResourceDictionary>

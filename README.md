@@ -3,8 +3,6 @@
 个人使用、本地优先、支持多媒体知识卡片的 Windows 艾宾浩斯记忆学习应用。
 .NET 10 + WinUI 3（Windows App SDK 2.7）+ EF Core + SQLite。
 
-
-
 ## 功能
 
 - **知识卡片**：文本 / 单词 / 问答 / 图片 / 混合五种形态，支持备注、自定义字段、标签、卡组与收藏；
@@ -16,6 +14,24 @@
 - **日历**：按月热力图展示每日复习量，5 档深浅；
 - **设置**：主题、每日目标、每日新卡上限、启动进入复习、数据目录、备份与恢复；
 - **备份**：导出 zip（数据库快照 + 附件 + manifest.json），恢复前自动生成快照。
+
+## 视觉设计（Liquid Glass）
+
+1.1.0 起界面按 Apple Liquid Glass / macOS Tahoe 风格重做，业务层零改动：
+
+- 三层结构：系统材质背景（Mica / Desktop Acrylic / 渐变兜底）→ 玻璃交互层 → 内容层。
+- 颜色、字号、容器、控件、导航、动效拆成 Styles 下 7 个资源词典，页面只使用白名单资源键（见 Styles/DESIGN-SYSTEM.md）。
+- 窗口自绘标题栏 + 悬浮玻璃导航（窄窗口自动收缩为图标条）+ 顶部玻璃工具栏。
+- 材质能力运行时探测：Windows 11 用 Mica，不支持时退 Acrylic，再退应用内渐变；远程会话与节电模式关闭装饰动画。
+- 细节与取舍见 docs/DESIGN-LIQUID-GLASS.md。
+
+![学习首页（浅色）](docs/images/home-light.png)
+
+| 今日复习（显示答案） | 我的知识库 |
+| --- | --- |
+| ![复习](docs/images/review-answer.png) | ![知识库](docs/images/library.png) |
+| 学习日历 | 设置 |
+| ![日历](docs/images/calendar.png) | ![设置](docs/images/settings.png) |
 
 ## 开发环境
 

@@ -59,8 +59,8 @@ public sealed class Sm2ReviewScheduler : IReviewScheduler
                 newEase = ClampEase(ease - _options.EasePenaltyHard);
                 newRepetitions = repetitions + 1;
                 status = ReviewCardStatus.Review;
-                var baseInterval = intervalDays <= 0 ? 0 : intervalDays;
-                newIntervalDays = Math.Max(1, baseInterval * _options.HardIntervalMultiplier);
+                // intervalDays 在方法开头已夹到 >= 0
+                newIntervalDays = Math.Max(1, intervalDays * _options.HardIntervalMultiplier);
                 break;
             }
 
@@ -114,8 +114,8 @@ public sealed class Sm2ReviewScheduler : IReviewScheduler
     {
         ArgumentNullException.ThrowIfNull(state);
 
-        var list = new List<ReviewForecast>(4);
-        foreach (var rating in new[] { ReviewRating.Again, ReviewRating.Hard, ReviewRating.Good, ReviewRating.Easy })
+        var list = new List<ReviewForecast>(AllRatings.Length);
+        foreach (var rating in AllRatings)
         {
             var result = ScheduleNext(state, rating, reviewedAt);
             list.Add(new ReviewForecast(rating, result.Interval, result.NextReviewAt));
@@ -123,6 +123,10 @@ public sealed class Sm2ReviewScheduler : IReviewScheduler
 
         return list;
     }
+
+    /// <summary>预测按钮的固定顺序；静态缓存，避免每次 Preview 都分配一个新数组。</summary>
+    private static readonly ReviewRating[] AllRatings =
+        { ReviewRating.Again, ReviewRating.Hard, ReviewRating.Good, ReviewRating.Easy };
 
     private double ClampEase(double ease) =>
         Math.Clamp(ease, _options.MinEaseFactor, _options.MaxEaseFactor);

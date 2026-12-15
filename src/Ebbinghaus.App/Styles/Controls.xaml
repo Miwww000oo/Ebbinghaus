@@ -1,0 +1,233 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:glass="using:Ebbinghaus.App.Controls">
+
+    <ControlTemplate x:Key="GlassButtonTemplate" TargetType="Button">
+        <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5" Background="Transparent">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <Storyboard>
+                            <!-- 松手后带一点回弹：按下去是"陷"，松开是"弹" -->
+                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.32">
+                                <DoubleAnimation.EasingFunction><BackEase Amplitude="0.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.32">
+                                <DoubleAnimation.EasingFunction><BackEase Amplitude="0.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                        </Storyboard>
+                    </VisualState>
+                    <!-- 悬停不再有任何反馈：没有淡入、没有边缘光、没有扫光。 -->
+                    <VisualState x:Name="PointerOver"/>
+                    <VisualState x:Name="Pressed">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Opacity" To="0.10" Duration="0:0:0.08"/>
+                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.09"/>
+                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="0:0:0.09"/>
+                        </Storyboard>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" To="0.45" Duration="0"/>
+                        </Storyboard>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
+            </Grid.RenderTransform>
+
+            <!-- 机身与描边都交给玻璃面板：描边贴按钮边缘，底色只在没有折射时由面板的降级机身画出来。
+                 按钮只有四十来像素高，折射带按比例收窄，否则整块都会被弯成一团，看不出是玻璃；
+                 提亮也关掉，面板那层「比背景亮一层」的奶白会把按钮糊成一块白板，背景就透不上来了。
+                 透明底让整个按钮面积都能响应指针（原来由 Shell 承担）。 -->
+            <glass:LiquidGlassPanel x:Name="Body" CornerRadius="{TemplateBinding CornerRadius}"
+                    Template="{StaticResource LiquidGlassPanelTemplate}"
+                    Background="{TemplateBinding Background}"
+                    TintBrush="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    ShadowDepth="0"
+                    RefThickness="12" RefFresnelRange="16" GlareRange="18" BodyBrightness="0"
+                    IsHitTestVisible="False"/>
+            <!-- 压下叠层的轮廓跟着机身走：ReferenceInset 取机身边缘相对按钮盒子的内缩，
+                 Offset 是这一层相对机身边缘的外扩量。 -->
+            <glass:SquirclePath x:Name="Press" Opacity="0" IsHitTestVisible="False" Fill="{ThemeResource ButtonPressOverlayBrush}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    ReferenceInset="{Binding BodyInset, ElementName=Body}" Offset="1"/>
+
+            <ContentPresenter x:Name="Presenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Foreground="{TemplateBinding Foreground}"
+                              FontFamily="{TemplateBinding FontFamily}"
+                              FontSize="{TemplateBinding FontSize}"
+                              FontWeight="{TemplateBinding FontWeight}"
+                              Padding="{TemplateBinding Padding}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+    </ControlTemplate>
+
+    <Style x:Key="GlassButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource GlassButtonFillBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="14,7"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="FontFamily" Value="{StaticResource TextFontFamily}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Template" Value="{StaticResource GlassButtonTemplate}"/>
+    </Style>
+
+    <Style x:Key="GlassAccentButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource AccentGlassBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource OnAccentTextBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource AccentButtonStrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="16,7"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="FontFamily" Value="{StaticResource TextFontFamily}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Template" Value="{StaticResource GlassButtonTemplate}"/>
+    </Style>
+
+    <Style x:Key="GlassIconButtonStyle" TargetType="Button">
+        <Setter Property="FontWeight" Value="Light"/>
+        <Setter Property="Background" Value="{ThemeResource GlassButtonFillBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Width" Value="36"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Template" Value="{StaticResource GlassButtonTemplate}"/>
+    </Style>
+
+    <Style x:Key="GlassPillButtonStyle" TargetType="Button">
+        <Setter Property="FontWeight" Value="Light"/>
+        <Setter Property="Background" Value="{ThemeResource GlassButtonFillBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Padding" Value="14,5"/>
+        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="FontFamily" Value="{StaticResource TextFontFamily}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Template" Value="{StaticResource GlassButtonTemplate}"/>
+    </Style>
+
+    <Style x:Key="RatingButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource GlassButtonFillBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{ThemeResource GlassStrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Padding" Value="18,9"/>
+        <Setter Property="MinWidth" Value="104"/>
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="FontFamily" Value="{StaticResource TextFontFamily}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Template" Value="{StaticResource GlassButtonTemplate}"/>
+    </Style>
+
+    <!-- 分段控件里的单段：自己不画底，选中态由滑动的那枚胶囊（thumb）承担 -->
+    <ControlTemplate x:Key="SegmentButtonTemplate" TargetType="Button">
+        <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5" Background="Transparent">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.3">
+                                <DoubleAnimation.EasingFunction><BackEase Amplitude="0.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.3">
+                                <DoubleAnimation.EasingFunction><BackEase Amplitude="0.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                        </Storyboard>
+                    </VisualState>
+                    <VisualState x:Name="PointerOver"/>
+                    <VisualState x:Name="Pressed">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.94" Duration="0:0:0.09"/>
+                            <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="0:0:0.09"/>
+                        </Storyboard>
+                    </VisualState>
+                    <VisualState x:Name="Disabled"/>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="Scale"/>
+            </Grid.RenderTransform>
+
+            <ContentPresenter x:Name="Presenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Foreground="{TemplateBinding Foreground}"
+                              FontFamily="{TemplateBinding FontFamily}"
+                              FontSize="{TemplateBinding FontSize}"
+                              FontWeight="{TemplateBinding FontWeight}"
+                              Padding="{TemplateBinding Padding}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+    </ControlTemplate>
+
+    <Style x:Key="SegmentButtonStyle" TargetType="Button">
+        <Setter Property="FontWeight" Value="Light"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="12,4"/>
+        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="FontFamily" Value="{StaticResource TextFontFamily}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template" Value="{StaticResource SegmentButtonTemplate}"/>
+    </Style>
+
+    <Style x:Key="ChipTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource TextFontFamily}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <Style x:Key="ChipText" TargetType="TextBlock" BasedOn="{StaticResource ChipTextStyle}"/>
+
+    <Style x:Key="GlassTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
+        <Setter Property="FontWeight" Value="Light"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="FontFamily" Value="{StaticResource TextFontFamily}"/>
+        <Setter Property="FontSize" Value="13"/>
+    </Style>
+
+    <Style x:Key="GlassComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
+        <Setter Property="FontWeight" Value="Light"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="FontFamily" Value="{StaticResource TextFontFamily}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="10,5"/>
+    </Style>
+
+    <Style x:Key="SlimProgressBarStyle" TargetType="ProgressBar" BasedOn="{StaticResource DefaultProgressBarStyle}">
+        <Setter Property="Height" Value="5"/>
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Foreground" Value="{ThemeResource AccentBrush}"/>
+        <Setter Property="Background" Value="{ThemeResource AccentSoftBrush}"/>
+    </Style>
+</ResourceDictionary>

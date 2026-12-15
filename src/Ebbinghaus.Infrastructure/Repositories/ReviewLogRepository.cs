@@ -44,4 +44,21 @@ public sealed class ReviewLogRepository(EbbinghausDbContext db) : IReviewLogRepo
 
     public Task<int> CountAsync(CancellationToken cancellationToken = default) =>
         db.ReviewLogs.CountAsync(cancellationToken);
+
+    public async Task<ReviewLogTotals> GetTotalsAsync(CancellationToken cancellationToken = default)
+    {
+        var row = await db.ReviewLogs
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Count(),
+                Recalled = g.Count(x => x.Rating >= 1),
+                Average = g.Average(x => (double)x.ElapsedMilliseconds)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return row is null
+            ? new ReviewLogTotals(0, 0, 0)
+            : new ReviewLogTotals(row.Total, row.Recalled, row.Average);
+    }
 }

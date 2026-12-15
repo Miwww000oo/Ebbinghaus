@@ -32,12 +32,12 @@ public sealed class EbbinghausServices : IAsyncDisposable
         Files = new LocalFileStorage(paths.AttachmentsDirectory, clock);
         SettingStore = new EfSettingStore(db, clock);
         Scheduler = new Sm2ReviewScheduler();
+        Settings = new SettingsService(SettingStore);
 
         MemoryItems = new MemoryItemService(itemRepository, stateRepository, Files, clock);
-        Reviews = new ReviewService(itemRepository, stateRepository, logRepository, Scheduler, clock);
-        Statistics = new StatisticsService(itemRepository, stateRepository, logRepository, clock);
+        Reviews = new ReviewService(itemRepository, stateRepository, logRepository, Scheduler, clock, Settings);
+        Statistics = new StatisticsService(itemRepository, Reviews, logRepository, clock);
         Decks = new DeckService(deckRepository, itemRepository, clock);
-        Settings = new SettingsService(SettingStore);
         Backups = new ZipBackupService(paths, clock);
     }
 

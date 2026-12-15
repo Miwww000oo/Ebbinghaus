@@ -169,7 +169,8 @@ public sealed class MemoryItemServiceTests
             new FakeReviewStateRepository(_store),
             new FakeReviewLogRepository(_store),
             new Sm2ReviewScheduler(),
-            _clock);
+            _clock,
+            new FakeSettingsService());
         await review.SubmitAsync(created.Id, ReviewRating.Good, 1200);
 
         var before = _store.States[0];

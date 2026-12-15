@@ -1,0 +1,19 @@
+<UserControl
+    x:Class="Ebbinghaus.App.Controls.TrendLineChart"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <!-- ThemeResource 只能在标记里解析，代码创建的图元靠这两个探针拿到当前主题的画刷 -->
+        <Border x:Name="AccentProbe" Width="0" Height="0" Visibility="Collapsed" Background="{ThemeResource AccentBrush}"/>
+        <Border x:Name="SurfaceProbe" Width="0" Height="0" Visibility="Collapsed" Background="{ThemeResource CardSurfaceBrush}"/>
+
+        <Canvas x:Name="Plot" SizeChanged="OnPlotSizeChanged">
+            <Line x:Name="Baseline" Stroke="{ThemeResource DividerBrush}" StrokeThickness="1"/>
+            <Polygon x:Name="Area"/>
+            <Polyline x:Name="Line" Stroke="{ThemeResource AccentBrush}" StrokeThickness="3"
+                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Canvas x:Name="Marks"/>
+        </Canvas>
+    </Grid>
+</UserControl>

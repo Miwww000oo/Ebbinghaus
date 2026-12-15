@@ -8,6 +8,10 @@ public static class StudyStatisticsCalculator
     public static DateOnly ToLocalDate(DateTimeOffset value, TimeZoneInfo timeZone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(value, timeZone).DateTime);
 
+    /// <summary>某个本地日期的 00:00（按 <paramref name="timeZone"/>）对应的 UTC 时刻，用作「从哪天开始取日志」的边界。</summary>
+    public static DateTimeOffset StartOfLocalDayUtc(DateOnly date, TimeZoneInfo timeZone) =>
+        new(TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue), timeZone));
+
     /// <summary>当前连续天数：今天没学但昨天学了，仍算连续（今天还没开始刷）。</summary>
     public static int CurrentStreak(IEnumerable<DateOnly> activeDays, DateOnly today)
     {
@@ -49,19 +53,8 @@ public static class StudyStatisticsCalculator
     }
 
     /// <summary>留存率 = 「困难/记住/简单」次数 ÷ 总复习次数。</summary>
-    public static double RetentionRate(IEnumerable<int> ratings)
-    {
-        var total = 0;
-        var recalled = 0;
-        foreach (var rating in ratings)
-        {
-            total++;
-            if (rating >= 1)
-                recalled++;
-        }
-
-        return total == 0 ? 0 : (double)recalled / total;
-    }
+    public static double RetentionRate(int totalReviews, int recalledReviews) =>
+        totalReviews <= 0 ? 0 : (double)recalledReviews / totalReviews;
 
     public static IReadOnlyList<DailyStudyStat> BuildRecent(
         IEnumerable<ReviewLog> logs,

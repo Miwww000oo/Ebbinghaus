@@ -11,6 +11,8 @@ public sealed class MemoryItemService(
     IFileStorage files,
     IClock clock) : IMemoryItemService
 {
+    private const string EmptyContentMessage = "卡片内容不能为空：正面、背面、备注或图片至少填写一项。";
+
     public async Task<IReadOnlyList<MemoryItemSummary>> SearchAsync(MemoryItemQuery query, CancellationToken cancellationToken = default)
     {
         var found = await items.SearchAsync(query, cancellationToken).ConfigureAwait(false);
@@ -63,24 +65,16 @@ public sealed class MemoryItemService(
         ArgumentNullException.ThrowIfNull(request);
 
         var now = clock.UtcNow;
-        var content = ToContent(request);
-        if (content.IsEmpty)
-            throw new InvalidOperationException("卡片内容不能为空：至少填写正面、背面或图片中的一项。");
+        var content = ToValidatedContent(request);
 
-        var tags = TagSet.Format(request.Tags);
         var item = new MemoryItem
         {
             Id = Guid.NewGuid(),
-            DeckId = request.DeckId,
-            ItemType = SearchTextBuilder.ToItemType(content.Kind),
-            Title = content.BuildTitle(),
-            ContentJson = MemoryContentCodec.Serialize(content),
-            SearchText = SearchTextBuilder.Build(content, TagSet.Parse(tags)),
-            TagsCsv = tags,
             CreatedAt = now,
             UpdatedAt = now,
             Version = 1
         };
+        ApplyContent(item, content, request);
 
         items.Add(item);
 
@@ -99,17 +93,8 @@ public sealed class MemoryItemService(
         var item = await items.GetByIdAsync(id, cancellationToken).ConfigureAwait(false)
                    ?? throw new InvalidOperationException("卡片不存在或已被删除。");
 
-        var content = ToContent(request);
-        if (content.IsEmpty)
-            throw new InvalidOperationException("卡片内容不能为空：至少填写正面、背面或图片中的一项。");
-
-        var tags = TagSet.Format(request.Tags);
-        item.DeckId = request.DeckId;
-        item.ItemType = SearchTextBuilder.ToItemType(content.Kind);
-        item.Title = content.BuildTitle();
-        item.ContentJson = MemoryContentCodec.Serialize(content);
-        item.TagsCsv = tags;
-        item.SearchText = SearchTextBuilder.Build(content, TagSet.Parse(tags));
+        var content = ToValidatedContent(request);
+        ApplyContent(item, content, request);
         item.Touch(clock.UtcNow);
 
         await items.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -150,20 +135,9 @@ public sealed class MemoryItemService(
         var now = clock.UtcNow;
         var state = await states.GetAsync(id, cancellationToken).ConfigureAwait(false);
         if (state is null)
-        {
             states.Add(ReviewState.CreateFor(id, now));
-        }
         else
-        {
-            state.LastReviewedAt = null;
-            state.NextReviewAt = now;
-            state.RepetitionCount = 0;
-            state.EaseFactor = 2.5;
-            state.IntervalDays = 0;
-            state.LapseCount = 0;
-            state.TotalReviews = 0;
-            state.Status = ReviewCardStatus.New;
-        }
+            state.ResetToNew(now);
 
         await states.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
@@ -174,6 +148,29 @@ public sealed class MemoryItemService(
 
     public Task<string> ImportImageAsync(string sourcePath, CancellationToken cancellationToken = default) =>
         files.ImportAsync(sourcePath, cancellationToken);
+
+    /// <summary>请求 → 内容，并拒绝全空卡片（新建与保存共用同一条规则）。</summary>
+    private static MemoryContent ToValidatedContent(SaveCardRequest request)
+    {
+        var content = ToContent(request);
+        if (content.IsEmpty)
+            throw new InvalidOperationException(EmptyContentMessage);
+
+        return content;
+    }
+
+    /// <summary>把内容及其派生字段（标题 / JSON / 检索串 / 标签）写到实体上。</summary>
+    private static void ApplyContent(MemoryItem item, MemoryContent content, SaveCardRequest request)
+    {
+        var tagsCsv = TagSet.Format(request.Tags);
+
+        item.DeckId = request.DeckId;
+        item.ItemType = SearchTextBuilder.ToItemType(content.Kind);
+        item.Title = content.BuildTitle();
+        item.ContentJson = MemoryContentCodec.Serialize(content);
+        item.TagsCsv = tagsCsv;
+        item.SearchText = SearchTextBuilder.Build(content, TagSet.Parse(tagsCsv));
+    }
 
     private static MemoryContent ToContent(SaveCardRequest request) => new()
     {

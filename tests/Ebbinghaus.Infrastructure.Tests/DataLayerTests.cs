@@ -161,7 +161,7 @@ public sealed class DataLayerTests
         db.States.Add(new ReviewState { MemoryItemId = ids[3], NextReviewAt = now.AddHours(-3), Status = ReviewCardStatus.New });
         await db.States.SaveChangesAsync();
 
-        var due = await db.States.GetDueAsync(now, 10);
+        var due = await db.States.GetDueAsync(now, 10, 10);
         Assert.Equal(3, due.Count);
         Assert.Equal(ids[3], due[0].MemoryItemId);
         Assert.Equal(ids[0], due[1].MemoryItemId);
@@ -169,11 +169,14 @@ public sealed class DataLayerTests
 
         Assert.Equal(3, await db.States.CountDueAsync(now));
         Assert.Equal(2, await db.States.CountDueAsync(now.AddHours(-1.5)));
+        Assert.Equal(2, await db.States.CountNewDueAsync(now));
         Assert.Equal(3, await db.States.CountNewAsync());
 
-        var limited = await db.States.GetDueAsync(now, 2);
+        // limit 只管复习卡名额，新卡另有 maxNew 名额
+        var limited = await db.States.GetDueAsync(now, 2, 1);
         Assert.Equal(2, limited.Count);
         Assert.Equal(ids[3], limited[0].MemoryItemId);
+        Assert.Equal(ids[1], limited[1].MemoryItemId);
 
         Assert.NotNull(await db.States.GetAsync(ids[0]));
         var states = await db.States.GetByItemIdsAsync(ids);
@@ -206,5 +209,30 @@ public sealed class DataLayerTests
         Assert.Equal(2, recent.Count);
         Assert.Equal(3, recent[0].Rating);
         Assert.Empty(await db.Logs.GetRecentAsync(0));
+    }
+
+    [Fact]
+    public async Task ReviewLogs_TotalsAggregateAllHistory()
+    {
+        await using var db = new TestDatabase();
+        await db.InitializeAsync();
+
+        Assert.Equal(new ReviewLogTotals(0, 0, 0), await db.Logs.GetTotalsAsync());
+
+        var card = TestDatabase.NewItem("聚合卡");
+        db.Items.Add(card);
+        await db.Items.SaveChangesAsync();
+
+        // 跨度远超 400 天，验证聚合不受统计窗口限制
+        db.Logs.Add(new ReviewLog { MemoryItemId = card.Id, ReviewedAt = db.Clock.UtcNow.AddDays(-900), Rating = 0, ElapsedMilliseconds = 1000 });
+        db.Logs.Add(new ReviewLog { MemoryItemId = card.Id, ReviewedAt = db.Clock.UtcNow.AddDays(-800), Rating = 1, ElapsedMilliseconds = 2000 });
+        db.Logs.Add(new ReviewLog { MemoryItemId = card.Id, ReviewedAt = db.Clock.UtcNow.AddDays(-700), Rating = 3, ElapsedMilliseconds = 3000 });
+        await db.Logs.SaveChangesAsync();
+
+        var totals = await db.Logs.GetTotalsAsync();
+
+        Assert.Equal(3, totals.Total);
+        Assert.Equal(2, totals.Recalled);                     // rating 0（忘记）不计入
+        Assert.Equal(2000d, totals.AverageElapsedMilliseconds, 6);
     }
 }

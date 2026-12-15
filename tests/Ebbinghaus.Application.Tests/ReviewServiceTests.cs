@@ -12,6 +12,7 @@ public sealed class ReviewServiceTests
 {
     private readonly FakeStore _store = new();
     private readonly FakeClock _clock = new(new DateTimeOffset(2024, 5, 20, 12, 0, 0, TimeSpan.Zero));
+    private readonly FakeSettingsService _settings = new();
     private readonly MemoryItemService _cards;
     private readonly ReviewService _service;
 
@@ -28,7 +29,8 @@ public sealed class ReviewServiceTests
             new FakeReviewStateRepository(_store),
             new FakeReviewLogRepository(_store),
             new Sm2ReviewScheduler(),
-            _clock);
+            _clock,
+            _settings);
     }
 
     private Task<MemoryItemDetail> AddCardAsync(string front) => _cards.CreateAsync(new SaveCardRequest
@@ -80,16 +82,50 @@ public sealed class ReviewServiceTests
         Assert.Empty(await _service.GetQueueAsync(0));
     }
     [Fact]
-    public async Task GetQueueAsync_三十张新卡_一轮最多二十张()
+    public async Task GetQueueAsync_三十张新卡_只放每日上限那么多张()
     {
+        _settings.Current = new AppSettings { NewCardsPerDay = 20 };
+
         for (var i = 0; i < 30; i++)
             await AddCardAsync("word" + i);
 
         var queue = await _service.GetQueueAsync();
 
-        // 新卡上限 20，避免一次涌入几百张
+        // 每日新卡上限来自设置，避免一次涌入几百张
         Assert.Equal(20, queue.Count);
         Assert.All(queue, card => Assert.True(card.IsNew));
+    }
+
+    [Fact]
+    public async Task GetQueueAsync_每日新卡上限为零_只出复习卡()
+    {
+        _settings.Current = new AppSettings { NewCardsPerDay = 0 };
+
+        var review = await AddCardAsync("review");
+        StateOf(review.Id).Status = ReviewCardStatus.Review;
+        StateOf(review.Id).NextReviewAt = _clock.UtcNow.AddMinutes(-1);
+
+        await AddCardAsync("new");
+
+        var queue = await _service.GetQueueAsync();
+
+        var card = Assert.Single(queue);
+        Assert.False(card.IsNew);
+    }
+
+    [Fact]
+    public async Task GetQueueAsync_今天已学过的新卡_占掉每日额度()
+    {
+        _settings.Current = new AppSettings { NewCardsPerDay = 2 };
+
+        for (var i = 0; i < 5; i++)
+            await AddCardAsync("word" + i);
+
+        // 今天已经首次复习过 2 张，额度用完，剩下 3 张新卡今天不该再出现
+        await _service.SubmitAsync(_store.Items[0].Id, ReviewRating.Good);
+        await _service.SubmitAsync(_store.Items[1].Id, ReviewRating.Good);
+
+        Assert.Empty(await _service.GetQueueAsync());
     }
 
     [Fact]
@@ -113,6 +149,57 @@ public sealed class ReviewServiceTests
         Assert.Equal(30, queue.Count);
         Assert.Equal(25, queue.Count(x => !x.IsNew));
         Assert.Equal(5, queue.Count(x => x.IsNew));
+    }
+
+    [Fact]
+    public async Task GetQueueAsync_大批新卡_不会把到期复习卡挤出队列()
+    {
+        _settings.Current = new AppSettings { NewCardsPerDay = 10 };
+
+        // 250 张新卡的到期时间都早于复习卡；共用一个 Take 窗口时复习卡会被整个挤出去
+        for (var i = 0; i < 250; i++)
+        {
+            var card = await AddCardAsync("new" + i);
+            StateOf(card.Id).NextReviewAt = _clock.UtcNow.AddHours(-2);
+        }
+
+        for (var i = 0; i < 5; i++)
+        {
+            var card = await AddCardAsync("review" + i);
+            var state = StateOf(card.Id);
+            state.Status = ReviewCardStatus.Review;
+            state.NextReviewAt = _clock.UtcNow.AddHours(-1);
+        }
+
+        var queue = await _service.GetQueueAsync();
+
+        Assert.Equal(5, queue.Count(x => !x.IsNew));
+        Assert.Equal(10, queue.Count(x => x.IsNew));
+    }
+
+    [Fact]
+    public async Task CountDueAsync_与队列长度一致()
+    {
+        _settings.Current = new AppSettings { NewCardsPerDay = 3 };
+
+        for (var i = 0; i < 10; i++)
+        {
+            var card = await AddCardAsync("new" + i);
+            StateOf(card.Id).NextReviewAt = _clock.UtcNow.AddHours(-2);
+        }
+
+        for (var i = 0; i < 4; i++)
+        {
+            var card = await AddCardAsync("review" + i);
+            var state = StateOf(card.Id);
+            state.Status = ReviewCardStatus.Review;
+            state.NextReviewAt = _clock.UtcNow.AddHours(-1);
+        }
+
+        var queue = await _service.GetQueueAsync();
+
+        Assert.Equal(7, queue.Count);
+        Assert.Equal(queue.Count, await _service.CountDueAsync());
     }
 
     [Fact]

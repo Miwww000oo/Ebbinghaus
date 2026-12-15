@@ -32,7 +32,7 @@ public sealed partial class CalendarViewModel : ViewModelBase
     private string selectedDetailText = "热力越深，说明那天复习得越多。";
 
     [ObservableProperty]
-    private string legendText = "0 张 → 更多";
+    private string legendText = "按当天复习次数着色";
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -90,12 +90,16 @@ public sealed partial class CalendarViewModel : ViewModelBase
         ClearError();
         MonthText = TextFormat.FormatMonth(_monthAnchor);
 
-        var last = _monthAnchor.AddMonths(1).AddDays(-1);
+        var offset = ((int)_monthAnchor.DayOfWeek + 6) % 7;
+        var start = _monthAnchor.AddDays(-offset);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
         var stats = new Dictionary<DateOnly, DailyStudyStat>();
 
         try
         {
-            var dailyStats = await AppServices.Statistics.GetCalendarAsync(_monthAnchor, last);
+            // 查整个 42 格窗口，网格首尾那几格是上/下月的日期，也要显示真实数据
+            var dailyStats = await AppServices.Statistics.GetCalendarAsync(start, start.AddDays(41));
             foreach (var stat in dailyStats)
                 stats[stat.Date] = stat;
         }
@@ -103,10 +107,6 @@ public sealed partial class CalendarViewModel : ViewModelBase
         {
             Report(ex, "加载学习日历失败：");
         }
-
-        var offset = ((int)_monthAnchor.DayOfWeek + 6) % 7;
-        var start = _monthAnchor.AddDays(-offset);
-        var today = DateOnly.FromDateTime(DateTime.Today);
 
         var monthMax = 0;
         var monthTotal = 0;
@@ -124,30 +124,38 @@ public sealed partial class CalendarViewModel : ViewModelBase
                 monthMax = pair.Value.Reviews;
         }
 
-        Days.Clear();
-        CalendarDayCell? selectedCell = null;
-
+        var cells = new List<CalendarDayCell>(42);
         for (var index = 0; index < 42; index++)
         {
             var date = start.AddDays(index);
             stats.TryGetValue(date, out var stat);
 
             var reviews = stat?.Reviews ?? 0;
-            var cell = new CalendarDayCell
+            cells.Add(new CalendarDayCell
             {
                 Date = date,
                 IsCurrentMonth = date.Month == _monthAnchor.Month && date.Year == _monthAnchor.Year,
                 IsToday = date == today,
                 Reviews = reviews,
-                NewCards = stat?.NewCards ?? 0,
+                Cards = stat?.Cards ?? 0,
                 Lapses = stat?.Lapses ?? 0,
                 Level = CalculateLevel(reviews, monthMax)
-            };
+            });
+        }
 
-            Days.Add(cell);
+        // 数据没变就保留原来的格子实例：页面里每个格子的 Border.Tag 指着这些实例，
+        // 换一批新实例会让点选落到已经不在 Days 里的旧对象上（选中态直接丢了）。
+        ContentSync.ReplaceIfChanged(Days, cells, static (a, b) => a.SameDataAs(b));
 
-            if (date == selectedDate)
-                selectedCell = cell;
+        // 选中态每次进入都按 selectedDate 重设（LoadAsync 选今天），不能拿它当「变没变」的依据，
+        // 所以这里对保留下来的实例显式重置一遍。
+        CalendarDayCell? selectedCell = null;
+        foreach (var day in Days)
+        {
+            day.IsSelected = day.Date == selectedDate;
+
+            if (day.IsSelected)
+                selectedCell = day;
         }
 
         selectedCell ??= Days.Count > 0 ? Days[0] : null;
@@ -159,7 +167,7 @@ public sealed partial class CalendarViewModel : ViewModelBase
 
         SummaryText = monthTotal == 0
             ? "本月还没有复习记录"
-            : $"本月复习 {monthTotal} 张 · 活跃 {activeDays} 天 · 单日峰值 {monthMax} 张";
+            : $"本月复习 {monthTotal} 次 · 活跃 {activeDays} 天 · 单日峰值 {monthMax} 次";
 
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -187,6 +195,6 @@ public sealed partial class CalendarViewModel : ViewModelBase
         SelectedTitleText = $"{cell.Date.Year} 年 {cell.Date.Month} 月 {cell.Date.Day} 日";
         SelectedDetailText = cell.Reviews == 0
             ? "这一天没有复习记录，休息也是为了走得更远。"
-            : $"复习 {cell.Reviews} 张 · 涉及 {cell.NewCards} 张卡片 · 忘记 {cell.Lapses} 次";
+            : $"复习 {cell.Reviews} 次 · 涉及 {cell.Cards} 张卡片 · 忘记 {cell.Lapses} 次";
     }
 }

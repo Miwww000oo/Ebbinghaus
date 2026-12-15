@@ -6,11 +6,11 @@ namespace Ebbinghaus.Application.Services;
 /// <summary>统计编排：只负责取数与拼装，纯计算交给 StudyStatisticsCalculator。</summary>
 public sealed class StatisticsService(
     IMemoryItemRepository items,
-    IReviewStateRepository states,
+    IReviewService reviews,
     IReviewLogRepository logs,
     IClock clock) : IStatisticsService
 {
-    /// <summary>连续天数需要全量历史，取一年足够覆盖绝大多数使用场景。</summary>
+    /// <summary>连续天数与趋势图只需要近一年的日志；总复习/留存率/平均用时走全量聚合，不受这个窗口限制。</summary>
     private const int HistoryDays = 400;
 
     public async Task<StudyStatistics> GetSnapshotAsync(int days = 14, CancellationToken cancellationToken = default)
@@ -20,7 +20,8 @@ public sealed class StatisticsService(
         var today = StudyStatisticsCalculator.ToLocalDate(now, timeZone);
 
         var totalCards = await items.CountActiveAsync(cancellationToken).ConfigureAwait(false);
-        var dueToday = await states.CountDueAsync(now, cancellationToken).ConfigureAwait(false);
+        var dueToday = await reviews.CountDueAsync(cancellationToken).ConfigureAwait(false);
+        var totals = await logs.GetTotalsAsync(cancellationToken).ConfigureAwait(false);
         var logList = await logs.GetSinceAsync(now.AddDays(-HistoryDays), cancellationToken).ConfigureAwait(false);
 
         var activeDays = logList
@@ -29,27 +30,17 @@ public sealed class StatisticsService(
             .ToList();
 
         var todayReviews = logList.Count(l => StudyStatisticsCalculator.ToLocalDate(l.ReviewedAt, timeZone) == today);
-        var todayNew = logList
-            .Where(l => StudyStatisticsCalculator.ToLocalDate(l.ReviewedAt, timeZone) == today && l.PreviousIntervalDays <= 0)
-            .Select(l => l.MemoryItemId)
-            .Distinct()
-            .Count();
-
-        var averageSeconds = logList.Count == 0
-            ? 0
-            : (int)Math.Round(logList.Average(l => (double)Math.Max(0, l.ElapsedMilliseconds)) / 1000d);
 
         return new StudyStatistics
         {
             TotalCards = totalCards,
             DueToday = dueToday,
             ReviewedToday = todayReviews,
-            NewToday = todayNew,
-            TotalReviews = logList.Count,
+            TotalReviews = totals.Total,
             CurrentStreak = StudyStatisticsCalculator.CurrentStreak(activeDays, today),
             LongestStreak = StudyStatisticsCalculator.LongestStreak(activeDays),
-            RetentionRate = StudyStatisticsCalculator.RetentionRate(logList.Select(l => l.Rating)),
-            AverageSecondsPerCard = averageSeconds,
+            RetentionRate = StudyStatisticsCalculator.RetentionRate(totals.Total, totals.Recalled),
+            AverageSecondsPerCard = (int)Math.Round(totals.AverageElapsedMilliseconds / 1000d),
             Recent = StudyStatisticsCalculator.BuildRecent(logList, today, Math.Clamp(days, 1, 90), timeZone)
         };
     }
@@ -63,7 +54,7 @@ public sealed class StatisticsService(
             return Array.Empty<DailyStudyStat>();
 
         var timeZone = TimeZoneInfo.Local;
-        var since = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(from.ToDateTime(TimeOnly.MinValue), timeZone));
+        var since = StudyStatisticsCalculator.StartOfLocalDayUtc(from, timeZone);
         var logList = await logs.GetSinceAsync(since, cancellationToken).ConfigureAwait(false);
 
         return StudyStatisticsCalculator.BuildRecent(logList, to, span, timeZone);

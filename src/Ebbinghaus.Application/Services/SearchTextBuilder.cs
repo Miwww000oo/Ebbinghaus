@@ -30,11 +30,7 @@ internal static class SearchTextBuilder
     public static string BuildPreview(MemoryContent content, int maxLength = 90)
     {
         var raw = !string.IsNullOrWhiteSpace(content.Back) ? content.Back : content.Notes;
-        if (string.IsNullOrWhiteSpace(raw))
-            return string.Empty;
-
-        raw = raw.Replace("\r", " ").Replace("\n", " ").Trim();
-        return raw.Length <= maxLength ? raw : raw[..maxLength] + "…";
+        return string.IsNullOrWhiteSpace(raw) ? string.Empty : TextSnippet.SingleLine(raw, maxLength);
     }
 
     public static MemoryItemType ToItemType(MemoryContentKind kind) => kind switch

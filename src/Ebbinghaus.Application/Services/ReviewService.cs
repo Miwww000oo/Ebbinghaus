@@ -3,6 +3,7 @@ using Ebbinghaus.Application.Models;
 using Ebbinghaus.Domain.Algorithms;
 using Ebbinghaus.Domain.Content;
 using Ebbinghaus.Domain.Entities;
+using Ebbinghaus.Domain.Statistics;
 
 namespace Ebbinghaus.Application.Services;
 
@@ -12,18 +13,20 @@ public sealed class ReviewService(
     IReviewStateRepository states,
     IReviewLogRepository logs,
     IReviewScheduler scheduler,
-    IClock clock) : IReviewService
+    IClock clock,
+    ISettingsService settings) : IReviewService
 {
-    /// <summary>单轮复习里最多混入多少张新卡，避免一次涌入几百张。</summary>
-    private const int MaxNewCardsPerQueue = 20;
+    /// <summary>队列长度上限。GetQueueAsync 与 CountDueAsync 必须共用同一个值，否则首页数字会和复习页对不上。</summary>
+    private const int QueueLimit = 200;
 
-    public async Task<IReadOnlyList<ReviewCard>> GetQueueAsync(int limit = 200, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ReviewCard>> GetQueueAsync(int limit = QueueLimit, CancellationToken cancellationToken = default)
     {
         if (limit <= 0)
             return Array.Empty<ReviewCard>();
 
         var now = clock.UtcNow;
-        var dueStates = await states.GetDueAsync(now, limit, cancellationToken).ConfigureAwait(false);
+        var newCardBudget = await GetNewCardBudgetAsync(now, cancellationToken).ConfigureAwait(false);
+        var dueStates = await states.GetDueAsync(now, limit, newCardBudget, cancellationToken).ConfigureAwait(false);
         if (dueStates.Count == 0)
             return Array.Empty<ReviewCard>();
         var itemIds = dueStates.Select(x => x.MemoryItemId).ToList();
@@ -31,20 +34,11 @@ public sealed class ReviewService(
         var itemMap = itemList.Where(x => !x.IsDeleted).ToDictionary(x => x.Id);
 
         var queue = new List<ReviewCard>(dueStates.Count);
-        var newCount = 0;
 
         foreach (var state in dueStates)
         {
             if (!itemMap.TryGetValue(state.MemoryItemId, out var item))
                 continue;
-
-            var isNew = state.Status == ReviewCardStatus.New;
-            if (isNew)
-            {
-                if (newCount >= MaxNewCardsPerQueue)
-                    continue;
-                newCount++;
-            }
 
             var content = MemoryContentCodec.Deserialize(item.ContentJson);
             queue.Add(new ReviewCard
@@ -57,12 +51,34 @@ public sealed class ReviewService(
                 DueAt = state.NextReviewAt,
                 IntervalDays = state.IntervalDays,
                 LapseCount = state.LapseCount,
-                IsNew = isNew
+                IsNew = state.Status == ReviewCardStatus.New
             });
         }
 
         return queue;
     }
+
+    /// <summary>今天还能再放多少张新卡：每日上限减去今天已经首次复习过的新卡数。</summary>
+    private async Task<int> GetNewCardBudgetAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var dailyLimit = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).NewCardsPerDay;
+        if (dailyLimit <= 0)
+            return 0;
+
+        var timeZone = TimeZoneInfo.Local;
+        var today = StudyStatisticsCalculator.ToLocalDate(now, timeZone);
+        var startOfToday = StudyStatisticsCalculator.StartOfLocalDayUtc(today, timeZone);
+
+        var todayLogs = await logs.GetSinceAsync(startOfToday, cancellationToken).ConfigureAwait(false);
+        var introducedToday = todayLogs
+            .Where(l => l.PreviousIntervalDays <= 0)
+            .Select(l => l.MemoryItemId)
+            .Distinct()
+            .Count();
+
+        return Math.Max(0, dailyLimit - introducedToday);
+    }
+
     public async Task<ReviewReceipt> SubmitAsync(
         Guid memoryItemId,
         ReviewRating rating,
@@ -115,8 +131,16 @@ public sealed class ReviewService(
         return scheduler.Preview(state, now);
     }
 
-    public Task<int> CountDueAsync(CancellationToken cancellationToken = default) =>
-        states.CountDueAsync(clock.UtcNow, cancellationToken);
+    /// <summary>今日队列长度，与 GetQueueAsync 同源，首页与复习页因此显示同一个数字。</summary>
+    public async Task<int> CountDueAsync(CancellationToken cancellationToken = default)
+    {
+        var now = clock.UtcNow;
+        var budget = await GetNewCardBudgetAsync(now, cancellationToken).ConfigureAwait(false);
+        var due = await states.CountDueAsync(now, cancellationToken).ConfigureAwait(false);
+        var newDue = await states.CountNewDueAsync(now, cancellationToken).ConfigureAwait(false);
+
+        return Math.Min(QueueLimit, Math.Max(0, due - newDue)) + Math.Min(budget, newDue);
+    }
 
     public Task<int> CountNewAsync(CancellationToken cancellationToken = default) =>
         states.CountNewAsync(cancellationToken);

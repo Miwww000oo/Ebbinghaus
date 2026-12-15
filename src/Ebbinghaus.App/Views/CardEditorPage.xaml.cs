@@ -1,4 +1,5 @@
 using System;
+using Ebbinghaus.App.Helpers;
 using Ebbinghaus.App.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -18,11 +19,12 @@ public sealed partial class CardEditorPage : Page
         ViewModel.Saved += OnSaved;
     }
 
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    /// <summary>
+    /// 载入要编辑的卡片（null = 新建）。由 MainWindow.ShowEditor 调用 ——
+    /// 页面是手动换进 Content 的，不走 Frame.Navigate，OnNavigatedTo 不会触发。
+    /// </summary>
+    public async void LoadAsync(Guid? id)
     {
-        base.OnNavigatedTo(e);
-
-        var id = e.Parameter as Guid?;
         await ViewModel.LoadAsync(id);
 
         // Front/Back/Notes/TagsText/KindIndex 是普通属性（不发通知），重置 DataContext 让 Binding 重新取值。
@@ -30,11 +32,7 @@ public sealed partial class CardEditorPage : Page
         DataContext = ViewModel;
     }
 
-    private void OnSaved(object? sender, EventArgs e)
-    {
-        if (Frame is { CanGoBack: true })
-            Frame.GoBack();
-    }
+    private void OnSaved(object? sender, EventArgs e) => App.MainWindow?.CloseEditor();
 
     private void OnKindChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -70,9 +68,5 @@ public sealed partial class CardEditorPage : Page
 
     private void OnClearImage(object sender, RoutedEventArgs e) => ViewModel.ClearImage();
 
-    private void OnBack(object sender, RoutedEventArgs e)
-    {
-        if (Frame is { CanGoBack: true })
-            Frame.GoBack();
-    }
+    private void OnBack(object sender, RoutedEventArgs e) => App.MainWindow?.CloseEditor();
 }

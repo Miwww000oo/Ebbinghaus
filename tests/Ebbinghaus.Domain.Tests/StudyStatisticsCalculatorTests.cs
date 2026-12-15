@@ -67,15 +67,15 @@ public sealed class StudyStatisticsCalculatorTests
     public void RetentionRate_忘记不计入回忆成功()
     {
         // Again(0) 不算想起来；Hard(1)/Good(2)/Easy(3) 都算 → 3/4
-        Assert.Equal(0.75, StudyStatisticsCalculator.RetentionRate(new[] { 0, 1, 2, 3 }), 6);
+        Assert.Equal(0.75, StudyStatisticsCalculator.RetentionRate(4, 3), 6);
     }
 
     [Fact]
-    public void RetentionRate_空集合全忘记与全记住()
+    public void RetentionRate_空与全忘记全记住()
     {
-        Assert.Equal(0d, StudyStatisticsCalculator.RetentionRate(Array.Empty<int>()), 6);
-        Assert.Equal(0d, StudyStatisticsCalculator.RetentionRate(new[] { 0, 0 }), 6);
-        Assert.Equal(1d, StudyStatisticsCalculator.RetentionRate(new[] { 1, 2, 3 }), 6);
+        Assert.Equal(0d, StudyStatisticsCalculator.RetentionRate(0, 0), 6);
+        Assert.Equal(0d, StudyStatisticsCalculator.RetentionRate(2, 0), 6);
+        Assert.Equal(1d, StudyStatisticsCalculator.RetentionRate(3, 3), 6);
     }
     [Fact]
     public void BuildRecent_按本地日期分桶_天数不足补零()
@@ -98,7 +98,7 @@ public sealed class StudyStatisticsCalculatorTests
         Assert.Equal(0, stats[2].Reviews);
         Assert.Equal(3, stats[3].Reviews);          // 5-20
         Assert.Equal(1, stats[3].Lapses);           // 只有 rating=0 计一次忘记
-        Assert.Equal(2, stats[3].NewCards);         // 涉及 2 张不同的卡
+        Assert.Equal(2, stats[3].Cards);            // 涉及 2 张不同的卡
     }
     [Fact]
     public void BuildRecent_跨时区_按传入时区切分日期()

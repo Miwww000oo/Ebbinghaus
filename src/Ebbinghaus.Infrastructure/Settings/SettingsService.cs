@@ -20,8 +20,12 @@ public sealed class SettingsService(ISettingStore store) : ISettingsService
     private const int MaxNewCardsPerDay = 200;
 
     public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)
+        => FromMap(await store.GetAllAsync(cancellationToken).ConfigureAwait(false));
+
+    /// <summary>把键值表映射成设置；启动快路径直接读 SQLite 时复用同一套解析与兜底规则。</summary>
+    public static AppSettings FromMap(IReadOnlyDictionary<string, string> map)
     {
-        var map = await store.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(map);
 
         return new AppSettings
         {

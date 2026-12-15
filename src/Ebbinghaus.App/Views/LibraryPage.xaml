@@ -1,106 +1,203 @@
 <Page
     x:Class="Ebbinghaus.App.Views.LibraryPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:glass="using:Ebbinghaus.App.Controls"
+    xmlns:motion="using:Ebbinghaus.App.Helpers">
 
-    <Grid>
+    <Grid Style="{StaticResource PageGridStyle}" RowSpacing="16">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <InfoBar Grid.Row="0" IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" Message="{Binding ErrorMessage}"
-                 Severity="Error" IsClosable="True" Margin="0,0,0,12"/>
+                 Severity="Error" IsClosable="True"/>
 
-        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBox Grid.Column="0" PlaceholderText="搜索标题、正文或标签" TextChanged="OnKeywordChanged"
-                         VerticalAlignment="Center"/>
-                <ComboBox Grid.Column="1" Width="170" PlaceholderText="全部标签"
-                          ItemsSource="{Binding TagOptions}" SelectedItem="{Binding SelectedTag, Mode=TwoWay}"
-                          SelectionChanged="OnTagChanged" VerticalAlignment="Center"/>
-                <ToggleSwitch Grid.Column="2" OnContent="只看收藏" OffContent="只看收藏"
+        <!-- 筛选与新建：每个控件各自一块玻璃，不再共用一整条工具栏玻璃 ——
+             玻璃粒度越细，「看到玻璃就知道能点」越准。
+             开关保持原样：它平时不该是玻璃，按住才亮（PressGlass）。
+
+             「下拉 + 开关」与「操作按钮」是两个独立容器，三档布局由 OnFilterSizeChanged 按实测宽度切换
+             （KNOWN-ISSUES 第 7 条）。不能把它们放进同一个 Grid 再换行：Grid 的列宽是所有行共享的，
+             把控件挪到第二行并不会让整块变窄，实测仍然溢出。
+               · 一行：搜索框 + 下拉开关 + 操作按钮并排；
+               · 两行：搜索框独占第一行，下拉开关与操作按钮并排在第二行；
+               · 三行：搜索框 / 下拉 + 开关 / 操作按钮 —— 再窄也不挤掉任何控件。 -->
+        <Grid x:Name="FilterGrid" Grid.Row="1" ColumnSpacing="12" SizeChanged="OnFilterSizeChanged">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <glass:LiquidGlassPanel x:Name="SearchCapsule" Grid.Row="0" Grid.Column="0"
+                                   Style="{StaticResource GlassFieldCapsuleStyle}"
+                                   VerticalAlignment="Center">
+                <TextBox x:Name="KeywordBox" MinWidth="200" MinHeight="32" Style="{StaticResource GlassTextBoxStyle}"
+                         Background="Transparent" BorderBrush="Transparent"
+                         PlaceholderText="搜索标题 / 正文"
+                         TextChanged="OnKeywordChanged"/>
+            </glass:LiquidGlassPanel>
+
+            <!-- HorizontalAlignment="Left"：折行后它们会落进星号列，不钉住就会被拉满，
+                 那时量到的 ActualWidth 是整行宽而不是内容宽，档位判断会来回抖。 -->
+            <StackPanel x:Name="FilterPickers" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="12"
+                        HorizontalAlignment="Left" VerticalAlignment="Center">
+                <glass:LiquidGlassPanel Style="{StaticResource GlassFieldCapsuleStyle}"
+                                       VerticalAlignment="Center">
+                    <ComboBox Width="148" MinHeight="32" Style="{StaticResource GlassComboBoxStyle}"
+                              Background="Transparent" BorderBrush="Transparent"
+                              PlaceholderText="全部标签" ItemsSource="{Binding TagOptions}"
+                              SelectedItem="{Binding SelectedTag, Mode=TwoWay}"
+                              SelectionChanged="OnTagChanged"/>
+                </glass:LiquidGlassPanel>
+
+                <ToggleSwitch FontWeight="Light" OnContent="只看收藏" OffContent="只看收藏"
+                              glass:PressGlass.IsEnabled="True"
                               IsOn="{Binding OnlyFavorite, Mode=TwoWay}" Toggled="OnFavoriteToggled"
                               VerticalAlignment="Center"/>
-                <Button Grid.Column="3" Content="清除筛选" Click="OnClearFilters" VerticalAlignment="Center"/>
-            </Grid>
-        </Border>
-        <Grid Grid.Row="2" Margin="0,0,0,10">
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <TextBlock Text="{Binding CountText}" Style="{StaticResource SectionTitle}" FontSize="14"/>
-                <TextBlock Text="点卡片进入编辑" Style="{StaticResource TinyCaption}" VerticalAlignment="Center"/>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                <Button Content="刷新" Click="OnRefreshClick"/>
-                <Button Click="OnCreateCard" Style="{StaticResource AccentButtonStyle}">
+
+            <StackPanel x:Name="FilterActions" Grid.Row="0" Grid.Column="2" Orientation="Horizontal" Spacing="12"
+                        HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Button Content="清除筛选" MinHeight="36" Click="OnClearFilters"
+                        Style="{StaticResource GlassPillButtonStyle}" VerticalAlignment="Center"/>
+
+                <Button Click="OnRefreshClick" Style="{StaticResource GlassIconButtonStyle}"
+                        ToolTipService.ToolTip="刷新列表" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE72C;" FontSize="13"/>
+                </Button>
+
+                <Button Click="OnCreateCard" Style="{StaticResource GlassAccentButtonStyle}"
+                        VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE710;"/>
+                        <FontIcon Glyph="&#xE710;" FontSize="13"/>
                         <TextBlock Text="新建卡片"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="3" Style="{StaticResource CardBorder}" Padding="10">
-            <Grid>
-                <TextBlock Text="没有匹配的卡片，换个关键词或者新建一张。" Style="{StaticResource MutedCaption}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"/>
-                <ListView ItemsSource="{Binding Cards}" SelectionMode="None" IsItemClickEnabled="True"
-                          ItemClick="OnItemClick" Padding="0">
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Background="{ThemeResource AppCanvasBrush}" CornerRadius="14"
-                                    Padding="16" Margin="0,0,0,8">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Spacing="6">                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15"
-                                                       TextTrimming="CharacterEllipsis" MaxLines="1"/>
-                                            <Border Style="{StaticResource ChipBorder}">
-                                                <TextBlock Text="{Binding KindText}" Style="{StaticResource ChipText}"/>
-                                            </Border>
-                                            <Border Style="{StaticResource ChipBorder}">
-                                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource ChipText}"/>
-                                            </Border>
+        <glass:LiquidGlassPanel Grid.Row="2" Style="{StaticResource ContentCardStyle}" Padding="14">
+            <Grid RowSpacing="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="6,0,6,0">
+                    <TextBlock Text="{Binding CountText}" Style="{StaticResource SectionTitleText}"
+                               motion:Motion.CountUp="True"/>
+                    <TextBlock Text="点卡片进入编辑" Style="{StaticResource SectionMetaText}"/>
+                </Grid>
+
+                <Grid Grid.Row="1">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14"
+                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                        <Border Style="{StaticResource IconBadgeStyle}" Width="56" Height="56" CornerRadius="18"
+                                HorizontalAlignment="Center">
+                            <FontIcon Glyph="&#xE8FD;" FontSize="22" Foreground="{ThemeResource AccentBrush}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="没有匹配的卡片" Style="{StaticResource SubheadText}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="换个关键词，或者直接新建一张。"
+                                   Style="{StaticResource CaptionText}" TextAlignment="Center"/>
+                        <Button Content="新建卡片" Click="OnCreateCard"
+                                Style="{StaticResource GlassButtonStyle}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <ListView ItemsSource="{Binding Cards}" SelectionMode="Single"
+                              IsItemClickEnabled="True" ItemClick="OnItemClick" Padding="0"
+                              Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}">
+                        <ListView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <!-- 默认 CacheLength=4.0 会额外预建 4 屏（约 30+ 行 × 5 块玻璃 = 150+ 条折射管线）；
+                                     收紧到 1.0 保留上下半屏滚动缓冲的同时，避免视口外一次性实例化大批着色器。 -->
+                                <ItemsStackPanel CacheLength="1.0"/>
+                            </ItemsPanelTemplate>
+                        </ListView.ItemsPanel>
+                        <ListView.ItemContainerTransitions>
+                            <TransitionCollection>
+                                <AddDeleteThemeTransition/>
+                                <EntranceThemeTransition FromVerticalOffset="16"/>
+                            </TransitionCollection>
+                        </ListView.ItemContainerTransitions>
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0,0,0,8"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="CornerRadius" Value="14"/>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <!-- 整行能点（ItemClick 进编辑），所以整行是玻璃 -->
+                                <glass:LiquidGlassPanel Style="{StaticResource GlassRowStyle}" Padding="16,14"
+>
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="8">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Title}"
+                                                           Style="{StaticResource SubheadText}"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <glass:LiquidGlassPanel Style="{StaticResource GlassChipStyle}">
+                                                    <TextBlock Text="{Binding KindText}"
+                                                               Style="{StaticResource ChipTextStyle}"/>
+                                                </glass:LiquidGlassPanel>
+                                                <glass:LiquidGlassPanel Style="{StaticResource GlassChipStyle}">
+                                                    <TextBlock Text="{Binding StatusText}"
+                                                               Style="{StaticResource ChipTextStyle}"/>
+                                                </glass:LiquidGlassPanel>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Preview}"
+                                                       Style="{StaticResource BodySecondaryText}"
+                                                       TextWrapping="Wrap" MaxLines="2"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                                <TextBlock Text="{Binding TagsText}"
+                                                           Style="{StaticResource StatHintText}"
+                                                           Visibility="{Binding HasTags, Converter={StaticResource BoolToVisibility}}"/>
+                                                <TextBlock Text="{Binding DueText}" Style="{StaticResource StatHintText}"/>
+                                                <TextBlock Text="{Binding UpdatedText}" Style="{StaticResource StatHintText}"/>
+                                            </StackPanel>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding Preview}" Style="{StaticResource MutedCaption}"
-                                                   MaxLines="2" TextTrimming="CharacterEllipsis"/>
-                                        <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <TextBlock Text="{Binding TagsText}" Style="{StaticResource TinyCaption}"
-                                                       Visibility="{Binding HasTags, Converter={StaticResource BoolToVisibility}}"/>
-                                            <TextBlock Text="{Binding DueText}" Style="{StaticResource TinyCaption}"/>
-                                            <TextBlock Text="{Binding UpdatedText}" Style="{StaticResource TinyCaption}"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                                    VerticalAlignment="Center">
+                                            <Button Click="OnToggleFavorite"
+                                                    Style="{StaticResource GlassIconButtonStyle}"
+                                                    ToolTipService.ToolTip="收藏 / 取消收藏">
+                                                <Grid>
+                                                    <FontIcon Glyph="&#xE734;"
+                                                              Visibility="{Binding IsFavorite, Converter={StaticResource InverseBoolToVisibility}}"/>
+                                                    <FontIcon Glyph="&#xE735;"
+                                                              Foreground="{ThemeResource FavoriteStarBrush}"
+                                                              Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibility}}"/>
+                                                </Grid>
+                                            </Button>
+                                            <Button Click="OnDeleteCard"
+                                                    Style="{StaticResource GlassIconButtonStyle}"
+                                                    ToolTipService.ToolTip="删除这张卡片">
+                                                <FontIcon Glyph="&#xE74D;"/>
+                                            </Button>
                                         </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
-                                                VerticalAlignment="Center">
-                                        <Button Click="OnToggleFavorite" Background="Transparent" BorderThickness="0"
-                                                ToolTipService.ToolTip="收藏 / 取消收藏">
-                                            <FontIcon Glyph="&#xE734;" FontSize="16"/>
-                                        </Button>
-                                        <Button Click="OnDeleteCard" Background="Transparent" BorderThickness="0"
-                                                ToolTipService.ToolTip="删除这张卡片">
-                                            <FontIcon Glyph="&#xE74D;" FontSize="16"/>
-                                        </Button>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                                    </Grid>
+                                </glass:LiquidGlassPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
             </Grid>
-        </Border>
+        </glass:LiquidGlassPanel>
     </Grid>
 </Page>

@@ -11,7 +11,11 @@ TestResults/
 
 # 构建产物与本地验证目录
 out/
+.verify/
+.workbuddy/
 AppPackages/
+BundleArtifacts/
+*.miora
 *.msix
 *.msixupload
 *.msixbundle
@@ -25,3 +29,5 @@ AppPackages/
 *.pvk
 # 公钥证书可以入库（供用户信任自签包）
 !*.cer
+_*.log
+_*.err

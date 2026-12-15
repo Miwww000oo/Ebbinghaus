@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Ebbinghaus.App.Helpers;
 using Ebbinghaus.App.ViewModels.Items;
+using Ebbinghaus.Domain.Algorithms;
 using Ebbinghaus.Domain.Statistics;
 
 namespace Ebbinghaus.App.ViewModels;
@@ -13,10 +14,6 @@ namespace Ebbinghaus.App.ViewModels;
 public sealed partial class StatisticsViewModel : ViewModelBase
 {
     private const int Days = 14;
-    private const double MaxBarHeight = 130;
-    private const double MinBarHeight = 4;
-
-    private static readonly string[] RatingLabels = { "忘记", "困难", "记住", "简单" };
 
     public ObservableCollection<DayBar> Trend { get; } = new();
 
@@ -90,10 +87,11 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 
     private void BuildTrend(IReadOnlyList<DailyStudyStat>? recent)
     {
-        Trend.Clear();
-
         if (recent is null || recent.Count == 0)
         {
+            if (Trend.Count > 0)
+                Trend.Clear();
+
             RangeText = $"近 {Days} 天还没有复习记录";
             TrendPeakText = "—";
             return;
@@ -115,27 +113,20 @@ public sealed partial class StatisticsViewModel : ViewModelBase
             }
         }
 
+        var bars = new List<DayBar>(recent.Count);
         foreach (var stat in recent)
-        {
-            var ratio = max <= 0 ? 0 : (double)stat.Reviews / max;
-            Trend.Add(new DayBar
-            {
-                Label = TextFormat.FormatShortDate(stat.Date),
-                BarHeight = stat.Reviews <= 0 ? MinBarHeight : Math.Max(MinBarHeight, Math.Round(ratio * MaxBarHeight)),
-                ValueText = stat.Reviews.ToString(),
-                Tooltip = $"{stat.Date:yyyy-MM-dd} · 复习 {stat.Reviews} 张 · 忘记 {stat.Lapses} 次 · 新卡 {stat.NewCards} 张",
-                HasActivity = stat.HasActivity
-            });
-        }
+            bars.Add(DayBar.From(stat));
 
-        RangeText = $"近 {Days} 天共复习 {total} 张 · 忘记 {lapses} 次";
-        TrendPeakText = max <= 0 ? "—" : $"峰值 {max} 张（{TextFormat.FormatShortDate(peakDate)}）";
+        RangeText = $"近 {Days} 天共复习 {total} 次 · 忘记 {lapses} 次";
+        TrendPeakText = max <= 0 ? "—" : $"峰值 {max} 次（{TextFormat.FormatShortDate(peakDate)}）";
+
+        // 数据没变就不动集合：Clear + 逐条 Add 会让折线图把曲线、面积与 14 组标记整棵重建，
+        // 还要把揭示动画连同 14 × 4 条弹出动画重播一遍。
+        ContentSync.ReplaceIfChanged(Trend, bars, static (a, b) => a.SameAs(b));
     }
 
     private void BuildRatings()
     {
-        RatingBars.Clear();
-
         var counts = SessionRatingTally.Snapshot();
         var total = 0;
         var max = 0;
@@ -147,17 +138,21 @@ public sealed partial class StatisticsViewModel : ViewModelBase
                 max = count;
         }
 
+        var bars = new RatingBar[counts.Length];
         for (var index = 0; index < counts.Length; index++)
         {
             var count = counts[index];
-            RatingBars.Add(new RatingBar
+            bars[index] = new RatingBar
             {
-                Label = RatingLabels[index],
+                Label = ReviewRatingExtensions.FromInt(index).ToDisplayText(),
                 CountText = $"{count} 次",
                 ShareText = total == 0 ? "—" : $"{count * 100.0 / total:0.#}%",
                 Percent = max <= 0 ? 0 : count * 100.0 / max
-            });
+            };
         }
+
+        // 同上：四条评分条没变就不重建（重建会让每条 ProgressBar 重新 Loaded、重新播一遍铺开）。
+        ContentSync.ReplaceIfChanged(RatingBars, bars, static (a, b) => a.SameAs(b));
 
         HasRatings = total > 0;
         SessionTotalText = total == 0

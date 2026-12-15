@@ -31,10 +31,8 @@ public sealed class MemoryContent
     public string BuildTitle(int maxLength = 60)
     {
         var candidate = !string.IsNullOrWhiteSpace(Front) ? Front : Back;
-        candidate = candidate.Replace("\r", " ").Replace("\n", " ").Trim();
-        if (candidate.Length == 0)
-            return "未命名卡片";
-        return candidate.Length <= maxLength ? candidate : candidate[..maxLength] + "…";
+        var title = TextSnippet.SingleLine(candidate, maxLength);
+        return title.Length == 0 ? "未命名卡片" : title;
     }
 }
 

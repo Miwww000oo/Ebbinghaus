@@ -48,6 +48,20 @@ internal sealed class FakeFileStorage : IFileStorage
 
     public Task DeleteAsync(string relativePath, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
+/// <summary>可控设置：测试里直接改每日新卡上限。</summary>
+internal sealed class FakeSettingsService : ISettingsService
+{
+    public AppSettings Current { get; set; } = AppSettings.Default;
+
+    public Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default) => Task.FromResult(Current);
+
+    public Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
+    {
+        Current = settings;
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>卡片仓储：模拟真实仓储的软删过滤、关键字检索与排序。</summary>
 internal sealed class FakeMemoryItemRepository(FakeStore store) : IMemoryItemRepository
 {
@@ -149,18 +163,27 @@ internal sealed class FakeReviewStateRepository(FakeStore store) : IReviewStateR
     public Task<IReadOnlyList<ReviewState>> GetAllAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<ReviewState>>(store.States.ToList());
 
-    public Task<IReadOnlyList<ReviewState>> GetDueAsync(DateTimeOffset until, int limit, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ReviewState>> GetDueAsync(DateTimeOffset until, int limit, int maxNew, CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<ReviewState> list = store.States
-            .Where(x => x.NextReviewAt <= until)
+        var due = store.States.Where(x => x.NextReviewAt <= until);
+        IReadOnlyList<ReviewState> list = due
+            .Where(x => x.Status != ReviewCardStatus.New)
             .OrderBy(x => x.NextReviewAt)
             .Take(limit)
+            .Concat(due
+                .Where(x => x.Status == ReviewCardStatus.New)
+                .OrderBy(x => x.NextReviewAt)
+                .Take(Math.Max(0, maxNew)))
+            .OrderBy(x => x.NextReviewAt)
             .ToList();
         return Task.FromResult(list);
     }
 
     public Task<int> CountDueAsync(DateTimeOffset until, CancellationToken cancellationToken = default) =>
         Task.FromResult(store.States.Count(x => x.NextReviewAt <= until));
+
+    public Task<int> CountNewDueAsync(DateTimeOffset until, CancellationToken cancellationToken = default) =>
+        Task.FromResult(store.States.Count(x => x.Status == ReviewCardStatus.New && x.NextReviewAt <= until));
 
     public Task<int> CountNewAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(store.States.Count(x => x.Status == ReviewCardStatus.New));
@@ -195,6 +218,16 @@ internal sealed class FakeReviewLogRepository(FakeStore store) : IReviewLogRepos
     }
 
     public Task<int> CountAsync(CancellationToken cancellationToken = default) => Task.FromResult(store.Logs.Count);
+
+    public Task<ReviewLogTotals> GetTotalsAsync(CancellationToken cancellationToken = default)
+    {
+        if (store.Logs.Count == 0)
+            return Task.FromResult(new ReviewLogTotals(0, 0, 0));
+
+        var recalled = store.Logs.Count(x => x.Rating >= 1);
+        var average = store.Logs.Average(x => (double)x.ElapsedMilliseconds);
+        return Task.FromResult(new ReviewLogTotals(store.Logs.Count, recalled, average));
+    }
 }
 
 /// <summary>卡组仓储。</summary>

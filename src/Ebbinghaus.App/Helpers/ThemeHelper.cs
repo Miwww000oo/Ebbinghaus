@@ -38,11 +38,18 @@ public static class ThemeHelper
         _ => SystemName
     };
 
-    /// <summary>立即作用到窗口根元素，所有 ThemeResource 会同步刷新。</summary>
+    /// <summary>主题通过统一入口切换后触发，供当前打开的设置页同步选中态。</summary>
+    public static event EventHandler<ElementTheme>? ThemeApplied;
+
+    /// <summary>立即作用到主窗口与全部缓存页，确保所有 ThemeResource 同步刷新。</summary>
     public static void Apply(ElementTheme theme)
     {
-        if (App.RootElement is FrameworkElement root)
+        if (App.MainWindow is { } window)
+            window.ApplyTheme(theme);
+        else if (App.RootElement is FrameworkElement root)
             root.RequestedTheme = theme;
+
+        ThemeApplied?.Invoke(null, theme);
     }
 
     public static void Apply(string? themeName) => Apply(Parse(themeName));

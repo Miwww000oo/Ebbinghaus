@@ -1,0 +1,30 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#4459D3"/>
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E64459D3"/>
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#CC4459D3"/>
+            <SolidColorBrush x:Key="AccentFillColorDisabledBrush" Color="#33B4BACC"/>
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#4459D3"/>
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#5266DA"/>
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#3647B0"/>
+            <!-- 玻璃按钮的底色：半透明强调色，待在玻璃身后被折射，背景能透上来。
+                 62% 的玻璃感下底偏亮，按钮上的字必须是深色（OnAccentTextBrush），白字只有 2.7:1。 -->
+            <SolidColorBrush x:Key="AccentGlassBrush" Color="#9E4459D3"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#A2ADFF"/>
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E6A2ADFF"/>
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#CCA2ADFF"/>
+            <SolidColorBrush x:Key="AccentFillColorDisabledBrush" Color="#3361687A"/>
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#4A58D8"/>
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#5A68E0"/>
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#3D49BC"/>
+            <!-- 玻璃按钮的底色：半透明强调色，待在玻璃身后被折射，背景能透上来。
+                 深色下强调色偏亮，按钮上的字必须是深色（OnAccentTextBrush），白字只有 3.7:1。 -->
+            <SolidColorBrush x:Key="AccentGlassBrush" Color="#9EA2ADFF"/>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

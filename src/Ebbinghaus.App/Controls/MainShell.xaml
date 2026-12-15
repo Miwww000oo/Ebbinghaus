@@ -1,0 +1,200 @@
+<UserControl
+    x:Class="Ebbinghaus.App.Controls.MainShell"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:glass="using:Ebbinghaus.App.Controls"
+    xmlns:lg="using:LiquidGlassWinUI">
+
+    <Grid x:Name="RootGrid" Background="Transparent">
+
+        <!-- 第一层：背景层 —— 系统材质（Mica/Acrylic）打底，叠加色块与斜向光带。
+             色块故意留出边缘、互相错开：玻璃的折射带要弯到具体的形状上，才看得出那是玻璃。 -->
+        <Grid x:Name="BackdropLayer" IsHitTestVisible="False">
+            <Rectangle x:Name="BackdropTint" Fill="{ThemeResource CanvasFallbackBrush}"/>
+            <Grid x:Name="AmbientLayer" Visibility="Collapsed">
+                <Ellipse Style="{StaticResource AmbientGlowStyle}" Fill="{ThemeResource AmbientBrush1}"
+                         Width="860" Height="860" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-220,-260,0,0"/>
+                <Ellipse Style="{StaticResource AmbientGlowStyle}" Fill="{ThemeResource AmbientBrush2}"
+                         Width="760" Height="760" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-200,-180,0"/>
+                <Ellipse Style="{StaticResource AmbientGlowStyle}" Fill="{ThemeResource AmbientBrush3}"
+                         Width="820" Height="820" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="60,0,0,-300"/>
+                <Ellipse Style="{StaticResource AmbientGlowStyle}" Fill="{ThemeResource AmbientBrush4}"
+                         Width="800" Height="800" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-240,-280"/>
+                <Ellipse Style="{StaticResource AmbientGlowStyle}" Fill="{ThemeResource AmbientBrush5}"
+                         Width="620" Height="620" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="140,-90,0,0"/>
+                <Ellipse Style="{StaticResource AmbientGlowStyle}" Fill="{ThemeResource AmbientBrush6}"
+                         Width="520" Height="520" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="330,420,0,0"/>
+                <Rectangle Fill="{ThemeResource AmbientBandBrush}" Width="1800" Height="220"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-150,0,0"
+                           RenderTransformOrigin="0.5,0.5">
+                    <Rectangle.RenderTransform>
+                        <RotateTransform Angle="-22"/>
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+                <Rectangle Fill="{ThemeResource AmbientBandTintBrush}" Width="1800" Height="150"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,190,0,0"
+                           RenderTransformOrigin="0.5,0.5">
+                    <Rectangle.RenderTransform>
+                        <RotateTransform Angle="-22"/>
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+            </Grid>
+        </Grid>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题栏拖动条：让窗口可以拖动、双击最大化，同时不遮挡胶囊按钮。
+                 里面不放文字 —— 左侧导航栏顶部已经有品牌标，标题栏再写一遍是重复的。 -->
+            <Grid x:Name="DragStrip" Grid.Row="0" Background="Transparent" Padding="20,0,152,0"/>
+
+            <Grid Grid.Row="1" Margin="12,0,12,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>                <!-- 第二层：玻璃交互层 —— 悬浮导航面板 -->
+                <glass:LiquidGlassPanel x:Name="NavPanel" Grid.Column="0" Width="212"
+                        Style="{StaticResource GlassPanelStyle}" Padding="8,16,8,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- 选中胶囊：在导航项之间滑动的玻璃小胶囊，位置与尺寸由代码驱动。
+                             位移只驱动这一个 TranslateTransform —— 不要再给胶囊挂 UIElement.Translation / Scale，
+                             两种变换入口互斥（会抛 UnauthorizedAccessException）。 -->
+                        <glass:LiquidGlassPanel x:Name="NavCapsule" Grid.Row="1" Style="{StaticResource NavCapsuleStyle}"
+                                                IsHitTestVisible="False" Opacity="0"
+                                                HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <glass:LiquidGlassPanel.RenderTransform>
+                                <TranslateTransform x:Name="NavCapsuleOffset"/>
+                            </glass:LiquidGlassPanel.RenderTransform>
+                        </glass:LiquidGlassPanel>
+                        <StackPanel x:Name="BrandRow" Grid.Row="0" Orientation="Horizontal" Spacing="10"
+                                    Margin="10,0,10,16">
+                            <Border Width="34" Height="34" CornerRadius="11"
+                                    Background="{ThemeResource BrandGradientBrush}">
+                                <Path Stretch="Uniform" Width="18" Height="18"
+                                      Data="M22,28 C38,26 62,26 78,28 M37,15 C38,22 37,29 34,36 M63,15 C62,22 63,29 66,36 M60,43 C56,55 47,67 36,75 C30,80 25,83 20,85 M39,44 C45,55 53,65 64,74 C70,79 76,82 82,84"
+                                      Stroke="{ThemeResource OnBrandTextBrush}"
+                                      StrokeThickness="1.85"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel x:Name="BrandText" VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="Ebbinghaus" FontSize="15" FontWeight="Medium"/>
+                                <TextBlock Text="SMART MEMORY" Style="{StaticResource MicroText}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="NavItems" Grid.Row="1" Spacing="1">
+                            <TextBlock x:Name="NavSectionLabel" Text="学习" Style="{StaticResource NavSectionLabelStyle}"/>
+                            <RadioButton x:Name="NavHome" Style="{StaticResource NavRadioStyle}" GroupName="Nav" Tag="home" Checked="NavItem_Checked" IsChecked="True">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Glyph="&#xE80F;" FontSize="15" Width="18"/>
+                                    <TextBlock x:Name="LblHome" Text="学习首页" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavReview" Style="{StaticResource NavRadioStyle}" GroupName="Nav" Tag="review" Checked="NavItem_Checked">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Glyph="&#xE8F1;" FontSize="15" Width="18"/>
+                                    <TextBlock x:Name="LblReview" Text="今日复习" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavLibrary" Style="{StaticResource NavRadioStyle}" GroupName="Nav" Tag="library" Checked="NavItem_Checked">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Glyph="&#xE8FD;" FontSize="15" Width="18"/>
+                                    <TextBlock x:Name="LblLibrary" Text="我的知识库" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <TextBlock x:Name="NavSectionLabel2" Text="回顾" Style="{StaticResource NavSectionLabelStyle}"/>
+                            <RadioButton x:Name="NavStatistics" Style="{StaticResource NavRadioStyle}" GroupName="Nav" Tag="statistics" Checked="NavItem_Checked">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Glyph="&#xE9D2;" FontSize="15" Width="18"/>
+                                    <TextBlock x:Name="LblStatistics" Text="学习统计" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavCalendar" Style="{StaticResource NavRadioStyle}" GroupName="Nav" Tag="calendar" Checked="NavItem_Checked">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Glyph="&#xE787;" FontSize="15" Width="18"/>
+                                    <TextBlock x:Name="LblCalendar" Text="学习日历" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Spacing="6">
+                            <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" Margin="12,4,12,4"/>
+                            <RadioButton x:Name="NavSettings" Style="{StaticResource NavRadioStyle}" GroupName="Nav" Tag="settings" Checked="NavItem_Checked">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Glyph="&#xE713;" FontSize="15" Width="18"/>
+                                    <TextBlock x:Name="LblSettings" Text="设置" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <StackPanel x:Name="NavFooterRow" Orientation="Horizontal" Spacing="6" Margin="10,6,8,0">
+                                <Button x:Name="ThemeButton" Style="{StaticResource GlassIconButtonStyle}"
+                                        Click="ThemeButton_Click" ToolTipService.ToolTip="切换浅色 / 深色 / 跟随系统">
+                                    <FontIcon Glyph="&#xE793;" FontSize="14"/>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </glass:LiquidGlassPanel>
+
+                <!-- 第三层：顶部玻璃工具栏 + 内容层 -->
+                <Grid Grid.Column="1" RowSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 顶栏：页面标题收成一颗居中的小玻璃胶囊（跨两列居中，按钮显不显示都不偏）；
+                         「添加知识」独立成右侧一颗悬浮按钮，不塞进标题胶囊。 -->
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <glass:LiquidGlassPanel Grid.Column="0" Grid.ColumnSpan="2"
+                                                Style="{StaticResource TitleCapsuleStyle}">
+                            <TextBlock x:Name="PageTitle" Text="学习首页" Style="{StaticResource HeadlineText}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </glass:LiquidGlassPanel>
+
+                        <Button x:Name="AddKnowledgeButton" Grid.Column="1" Margin="12,0,0,0"
+                                VerticalAlignment="Center" Click="AddButton_Click"
+                                Style="{StaticResource GlassAccentButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE710;" FontSize="13"/>
+                                <TextBlock Text="添加知识" FontSize="13" FontWeight="Medium"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- 主页面实例挂在多子节点容器中通过可见性切换常驻视觉树，避免离开视觉树导致全部折射画刷拆毁重建。 -->
+                    <Grid x:Name="ContentHost" Grid.Row="1"/>
+
+                    <!-- 内容上、下两条边的渐进模糊：底部进来的内容由模糊渐渐变清楚，顶部滚出的内容由清楚渐渐变模糊。
+                         负的外边距把四条边都推到相邻面板的边缘（工具栏下沿 / 导航右沿 / 窗口右、下沿）——
+                         模糊带与原始背景之间只要露出一条边，就会出现一条硬接缝。 -->
+                    <glass:ScrollEdgeBlur x:Name="ScrollBlur" Grid.Row="1"
+                            Margin="-12,-12,-12,-12" BodyBrush="{ThemeResource ScrollEdgeBrush}"/>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- 真折射探测：1×1、不可见，连上合成器后由代码读取画刷的错误状态 -->
+        <Rectangle x:Name="GlassProbe" Width="1" Height="1" Opacity="0"
+                   HorizontalAlignment="Left" VerticalAlignment="Top">
+            <Rectangle.Fill>
+                <lg:LiquidGlassBrush/>
+            </Rectangle.Fill>
+        </Rectangle>
+
+    </Grid>
+</UserControl>

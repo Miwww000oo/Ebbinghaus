@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,18 +27,6 @@ public sealed partial class CardEditorViewModel : ViewModelBase
     };
 
     [ObservableProperty]
-    private string headerText = "新建知识";
-
-    [ObservableProperty]
-    private string hintText = "正面写提示，背面写答案，剩下的交给艾宾浩斯。";
-
-    [ObservableProperty]
-    private string metaText = string.Empty;
-
-    [ObservableProperty]
-    private bool hasMeta;
-
-    [ObservableProperty]
     private bool canResetSchedule;
 
     [ObservableProperty]
@@ -56,6 +45,10 @@ public sealed partial class CardEditorViewModel : ViewModelBase
     private string kindHint = "一段概念、一句话、一条笔记";
 
     public Guid? ItemId { get; private set; }
+
+    /// <summary>保留编辑前既有的卡组归属与自定义字段，避免当前编辑页保存时静默清空。</summary>
+    private Guid? _deckId;
+    private List<MemoryField> _fields = new();
 
     /// <summary>由页面在保存前从控件同步进来。</summary>
     public MemoryContentKind Kind { get; set; } = MemoryContentKind.Text;
@@ -78,10 +71,10 @@ public sealed partial class CardEditorViewModel : ViewModelBase
 
         if (id is null)
         {
+            _deckId = null;
+            _fields = new List<MemoryField>();
             IsEditing = false;
-            HeaderText = "新建知识";
             CanResetSchedule = false;
-            HasMeta = false;
             return;
         }
 
@@ -94,9 +87,10 @@ public sealed partial class CardEditorViewModel : ViewModelBase
                 return;
             }
 
+            _deckId = detail.DeckId;
+            _fields = new List<MemoryField>(detail.Content.Fields);
             IsEditing = true;
-            HeaderText = "编辑知识";
-            Kind = detail.Content.Kind;
+            KindIndex = (int)detail.Content.Kind;
             Front = detail.Content.Front;
             Back = detail.Content.Back;
             Notes = detail.Content.Notes;
@@ -106,8 +100,6 @@ public sealed partial class CardEditorViewModel : ViewModelBase
             var fullPath = string.IsNullOrWhiteSpace(ImagePath) ? string.Empty : AppServices.Files.ResolvePath(ImagePath);
             SetImage(fullPath);
 
-            MetaText = $"已复习 {detail.ReviewCount} 次 · 下次复习 {TextFormat.FormatDue(detail.NextReviewAt)}";
-            HasMeta = true;
             CanResetSchedule = true;
         }
         catch (Exception ex)
@@ -162,9 +154,13 @@ public sealed partial class CardEditorViewModel : ViewModelBase
     [RelayCommand]
     private async Task SaveAsync()
     {
-        if (string.IsNullOrWhiteSpace(Front) && string.IsNullOrWhiteSpace(Back))
+        if (string.IsNullOrWhiteSpace(Front)
+            && string.IsNullOrWhiteSpace(Back)
+            && string.IsNullOrWhiteSpace(Notes)
+            && string.IsNullOrWhiteSpace(ImagePath)
+            && _fields.Count == 0)
         {
-            ReportMessage("正面和背面至少填写一项，才能保存这张卡片。");
+            ReportMessage("正面、背面、备注或图片至少填写一项，才能保存这张卡片。");
             return;
         }
 
@@ -181,7 +177,9 @@ public sealed partial class CardEditorViewModel : ViewModelBase
                 Back = Back.Trim(),
                 Notes = Notes?.Trim() ?? string.Empty,
                 ImagePath = string.IsNullOrWhiteSpace(ImagePath) ? null : ImagePath,
-                Tags = TextFormat.ParseTags(TagsText).ToList()
+                Fields = new List<MemoryField>(_fields),
+                Tags = TextFormat.ParseTags(TagsText).ToList(),
+                DeckId = _deckId
             };
 
             if (ItemId is { } id)
@@ -215,8 +213,6 @@ public sealed partial class CardEditorViewModel : ViewModelBase
         try
         {
             await AppServices.MemoryItems.ResetScheduleAsync(id);
-            MetaText = "复习进度已重置：下次复习从现在开始。";
-            HasMeta = true;
         }
         catch (Exception ex)
         {

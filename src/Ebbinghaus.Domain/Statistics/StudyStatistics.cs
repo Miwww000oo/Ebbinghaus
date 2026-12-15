@@ -1,7 +1,8 @@
 namespace Ebbinghaus.Domain.Statistics;
 
 /// <summary>某一天的学习活动，用于趋势图与日历热力。</summary>
-public sealed record DailyStudyStat(DateOnly Date, int Reviews, int Lapses, int NewCards)
+/// <param name="Cards">当天被复习到的不同卡片数（同一张卡多次复习只算一张）。</param>
+public sealed record DailyStudyStat(DateOnly Date, int Reviews, int Lapses, int Cards)
 {
     public bool HasActivity => Reviews > 0;
 }
@@ -12,7 +13,6 @@ public sealed record StudyStatistics
     public int TotalCards { get; init; }
     public int DueToday { get; init; }
     public int ReviewedToday { get; init; }
-    public int NewToday { get; init; }
     public int TotalReviews { get; init; }
     public int CurrentStreak { get; init; }
     public int LongestStreak { get; init; }

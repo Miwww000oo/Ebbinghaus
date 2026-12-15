@@ -18,6 +18,9 @@ public sealed partial class ReviewViewModel : ViewModelBase
     private int _completed;
     private long _totalElapsedMs;
 
+    /// <summary>当前卡片全部字段与答案折叠态已同步完成，通知页面播放新卡片推入动效。</summary>
+    public event EventHandler? CardPresented;
+
     [ObservableProperty]
     private bool isEmpty = true;
 
@@ -79,7 +82,7 @@ public sealed partial class ReviewViewModel : ViewModelBase
     private string easyInterval = "—";
 
     [ObservableProperty]
-    private string completedCountText = "0 张";
+    private string completedCountText = "0 次";
 
     [ObservableProperty]
     private string averageTimeText = "—";
@@ -176,6 +179,11 @@ public sealed partial class ReviewViewModel : ViewModelBase
             _totalElapsedMs += elapsed;
             _index++;
 
+            // 「忘记」不是终点：这张卡要在本轮内再出现一次。
+            // 队列是一次性快照，不补回去的话 10 分钟的重学间隔在一次会话里等于不存在。
+            if (rating == ReviewRating.Again)
+                _queue.Add(card with { IsNew = false });
+
             if (_index >= _queue.Count)
                 ShowCompleted();
             else
@@ -183,6 +191,8 @@ public sealed partial class ReviewViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            // 卡片还停在当前这一张，计时器要接着跑，否则重试时会把耗时记成 0。
+            _stopwatch.Restart();
             Report(ex, "提交评分失败：");
         }
         finally
@@ -194,6 +204,10 @@ public sealed partial class ReviewViewModel : ViewModelBase
     private async Task ShowCurrentAsync()
     {
         var card = _queue[_index];
+
+        // 先把上一张卡的答案区收起，再写入新卡字段：避免先改 FrontText 触发推入动效时答案区还展开着导致首帧高度跳变。
+        IsAnswerVisible = false;
+        CanRate = false;
 
         FrontText = string.IsNullOrWhiteSpace(card.Front) ? "（这张卡片没有正面内容）" : card.Front;
         BackText = string.IsNullOrWhiteSpace(card.Back) ? "（这张卡片没有背面内容）" : card.Back;
@@ -208,10 +222,10 @@ public sealed partial class ReviewViewModel : ViewModelBase
         ImageFullPath = fullPath;
         HasImage = !string.IsNullOrWhiteSpace(fullPath);
 
-        IsAnswerVisible = false;
-        CanRate = false;
         ProgressMaximum = _queue.Count;
         ProgressValue = _index + 1;
+
+        CardPresented?.Invoke(this, EventArgs.Empty);
 
         await LoadForecastAsync(card.Id);
 
@@ -261,7 +275,7 @@ public sealed partial class ReviewViewModel : ViewModelBase
         IsCompleted = true;
         CanRate = false;
 
-        CompletedCountText = $"{_completed} 张";
+        CompletedCountText = $"{_completed} 次";
         var averageMs = _completed == 0 ? 0 : (double)_totalElapsedMs / _completed;
         AverageTimeText = TextFormat.FormatDuration(averageMs / 1000.0);
         CompletedHint = _completed == 0 ? "这次没有提交任何评分。" : "做得不错，让记忆按时生长。";

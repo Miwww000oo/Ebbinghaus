@@ -1,97 +1,319 @@
 <Page
     x:Class="Ebbinghaus.App.Views.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:glass="using:Ebbinghaus.App.Controls">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16">
+    <ScrollViewer Style="{StaticResource PageScrollStyle}">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left" Spacing="20">
+            <StackPanel.ChildrenTransitions>
+                <TransitionCollection>
+                    <EntranceThemeTransition FromVerticalOffset="18" IsStaggeringEnabled="True"/>
+                </TransitionCollection>
+            </StackPanel.ChildrenTransitions>
 
             <InfoBar IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" Message="{Binding ErrorMessage}"
                      Severity="Error" IsClosable="True"/>
 
-            <Border Style="{StaticResource CardBorder}" Padding="22">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="外观" Style="{StaticResource SectionTitle}"/>
-                    <ComboBox x:Name="ThemeCombo" Width="220" HorizontalAlignment="Left"
-                              ItemsSource="{Binding ThemeOptions}"
-                              SelectedIndex="{Binding ThemeIndex, Mode=OneWay}"
-                              SelectionChanged="OnThemeChanged"/>
-                    <TextBlock Text="主题切换会立即生效，同时写入本地设置。"
-                               Style="{StaticResource TinyCaption}"/>
-                </StackPanel>
-            </Border>
+            <!-- 设置页不放玻璃：一行行「标签 + 说明 + 控件」本身就要一眼扫完 -->
+            <StackPanel Spacing="8">
+                <TextBlock Text="外观" Style="{StaticResource SectionTitleText}" Margin="4,0,0,0"/>
 
-            <Border Style="{StaticResource CardBorder}" Padding="22">
-                <StackPanel Spacing="14">
-                    <TextBlock Text="学习计划" Style="{StaticResource SectionTitle}"/>
-                    <Grid ColumnSpacing="18">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="每日复习目标（张）" Style="{StaticResource MutedCaption}"/>
-                            <NumberBox x:Name="GoalBox" Value="{Binding DailyGoal, Mode=OneWay}"
+                <glass:LiquidGlassPanel Style="{StaticResource ContentCardStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="主题" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="跟随系统、浅色或深色，切换后立即生效并写入本地设置。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <glass:LiquidGlassPanel x:Name="ThemeTrack" Grid.Column="1"
+                                    MinWidth="288" Height="38" Padding="3" CornerRadius="999"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Style="{StaticResource GlassChipStyle}"
+                                    Background="{ThemeResource GlassFillSubtleBrush}">
+                                <Grid x:Name="ThemeSegments" SizeChanged="OnThemeSegmentsSizeChanged">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border x:Name="ThemeThumb" Grid.Column="0" CornerRadius="999"
+                                            glass:PillShape.IsEnabled="True"
+                                            Background="{ThemeResource SelectionFillBrush}"
+                                            BorderBrush="{ThemeResource GlassStrokeBrush}" BorderThickness="1">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="ThemeThumbOffset"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+
+                                    <Button x:Name="ThemeSegSystem" Grid.Column="0" Content="跟随系统" Tag="0"
+                                            Click="OnThemeSegmentClick" Style="{StaticResource SegmentButtonStyle}"/>
+                                    <Button x:Name="ThemeSegLight" Grid.Column="1" Content="浅色" Tag="1"
+                                            Click="OnThemeSegmentClick" Style="{StaticResource SegmentButtonStyle}"/>
+                                    <Button x:Name="ThemeSegDark" Grid.Column="2" Content="深色" Tag="2"
+                                            Click="OnThemeSegmentClick" Style="{StaticResource SegmentButtonStyle}"/>
+                                </Grid>
+                            </glass:LiquidGlassPanel>
+                        </Grid>
+                        <Rectangle Style="{StaticResource HairlineStyle}"/>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="窗口背景" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="窗口使用不透明纯色画布；玻璃面板在关闭系统透明效果或开启高对比度时自动降级。"
+                                           Style="{StaticResource CaptionText}" TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+                            <TextBlock x:Name="MaterialText" Grid.Column="1" Style="{StaticResource CaptionText}"
+                                       VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="240"
+                                       TextAlignment="Right" TextWrapping="Wrap"/>
+                        </Grid>
+                    </StackPanel>
+                </glass:LiquidGlassPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+                <TextBlock Text="学习与复习" Style="{StaticResource SectionTitleText}" Margin="4,0,0,0"/>
+
+                <glass:LiquidGlassPanel Style="{StaticResource ContentCardStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="每日复习目标" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="每天计划完成的复习张数，用于首页进度环。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <NumberBox x:Name="GoalBox" FontWeight="Light"
+                                       Grid.Column="1"
+                                       Width="150" MinHeight="36"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
                                        Minimum="1" Maximum="500" SmallChange="1"
                                        SpinButtonPlacementMode="Inline"
+                                       Value="{Binding DailyGoal, Mode=OneWay}"
                                        ValueChanged="OnDailyGoalChanged"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="每日新卡上限（张）" Style="{StaticResource MutedCaption}"/>
-                            <NumberBox x:Name="NewCardsBox" Value="{Binding NewCardsPerDay, Mode=OneWay}"
+                        </Grid>
+
+                        <Rectangle Style="{StaticResource HairlineStyle}"/>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="每日新卡上限" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="每轮复习最多混入多少张新卡，设为 0 表示不推新卡。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <NumberBox x:Name="NewCardsBox" FontWeight="Light"
+                                       Grid.Column="1"
+                                       Width="150" MinHeight="36"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
                                        Minimum="0" Maximum="200" SmallChange="1"
                                        SpinButtonPlacementMode="Inline"
+                                       Value="{Binding NewCardsPerDay, Mode=OneWay}"
                                        ValueChanged="OnNewCardsChanged"/>
+                        </Grid>
+
+                        <Rectangle Style="{StaticResource HairlineStyle}"/>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="启动后直接进入复习" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="打开应用后跳过首页，直接开始今天的复习队列。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <ToggleSwitch x:Name="StartWithReviewSwitch" FontWeight="Light"
+                                          Grid.Column="1"
+                                          MinHeight="36"
+                                          HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          OnContent="开启" OffContent="关闭"
+                                          glass:PressGlass.IsEnabled="True"
+                                          IsOn="{Binding StartWithReview, Mode=OneWay}"
+                                          Toggled="OnStartWithReviewToggled"/>
+                        </Grid>
+                    </StackPanel>
+                </glass:LiquidGlassPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+                <TextBlock Text="数据存储" Style="{StaticResource SectionTitleText}" Margin="4,0,0,0"/>
+
+                <glass:LiquidGlassPanel Style="{StaticResource ContentCardStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="数据目录" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="SQLite 数据库与全部设置文件所在的位置。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Content="复制路径"
+                                    MinHeight="36" VerticalAlignment="Center"
+                                    Style="{StaticResource GlassButtonStyle}"
+                                    Click="OnCopyDataDirectory"/>
+                        </Grid>
+
+                        <glass:LiquidGlassPanel Style="{StaticResource InsetCardStyle}">
+                            <TextBlock Text="{Binding DataDirectory}"
+                                       Style="{StaticResource MonoText}"
+                                       TextWrapping="Wrap"/>
+                        </glass:LiquidGlassPanel>
+
+                        <Rectangle Style="{StaticResource HairlineStyle}"/>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="附件目录" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="卡片图片等附件文件的存放位置。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Content="复制路径"
+                                    MinHeight="36" VerticalAlignment="Center"
+                                    Style="{StaticResource GlassButtonStyle}"
+                                    Click="OnCopyAttachmentsDirectory"/>
+                        </Grid>
+
+                        <glass:LiquidGlassPanel Style="{StaticResource InsetCardStyle}">
+                            <TextBlock Text="{Binding AttachmentsDirectory}"
+                                       Style="{StaticResource MonoText}"
+                                       TextWrapping="Wrap"/>
+                        </glass:LiquidGlassPanel>
+                    </StackPanel>
+                </glass:LiquidGlassPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+                <TextBlock Text="备份与恢复" Style="{StaticResource SectionTitleText}" Margin="4,0,0,0"/>
+
+                <glass:LiquidGlassPanel Style="{StaticResource ContentCardStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="备份包" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="导出包含数据库、附件与 manifest 的 zip；恢复完成后需重启应用才会完全生效。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                                        VerticalAlignment="Center">
+                                <Button Content="导出备份" MinHeight="36"
+                                        Style="{StaticResource GlassAccentButtonStyle}"
+                                        Click="OnExportBackup"/>
+                                <Button Content="从备份恢复" MinHeight="36"
+                                        Style="{StaticResource GlassButtonStyle}"
+                                        Click="OnRestoreBackup"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Rectangle Style="{StaticResource HairlineStyle}"/>
+
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="当前提示" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding BackupHintText}"
+                                       Style="{StaticResource CaptionText}"
+                                       TextWrapping="Wrap"/>
                         </StackPanel>
-                    </Grid>
-                    <ToggleSwitch x:Name="StartWithReviewSwitch" Header="启动应用后直接进入复习"
-                                  IsOn="{Binding StartWithReview, Mode=OneWay}"
-                                  Toggled="OnStartWithReviewToggled"/>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource CardBorder}" Padding="22">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="数据与备份" Style="{StaticResource SectionTitle}"/>
-
-                    <TextBlock Text="数据目录" Style="{StaticResource MutedCaption}"/>
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Background="{ThemeResource AppCanvasBrush}" CornerRadius="8" Padding="12,8">
-                            <TextBlock Text="{Binding DataDirectory}" Style="{StaticResource TinyCaption}"
-                                       TextWrapping="Wrap"/>
-                        </Border>
-                        <Button Grid.Column="1" Content="复制" Click="OnCopyDataDirectory"/>
-                    </Grid>
-
-                    <TextBlock Text="附件目录" Style="{StaticResource MutedCaption}"/>
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Background="{ThemeResource AppCanvasBrush}" CornerRadius="8" Padding="12,8">
-                            <TextBlock Text="{Binding AttachmentsDirectory}" Style="{StaticResource TinyCaption}"
-                                       TextWrapping="Wrap"/>
-                        </Border>
-                        <Button Grid.Column="1" Content="复制" Click="OnCopyAttachmentsDirectory"/>
-                    </Grid>
-
-                    <TextBlock Text="{Binding BackupHintText}" Style="{StaticResource TinyCaption}"/>
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button Content="导出备份" Click="OnExportBackup"
-                                Style="{StaticResource AccentButtonStyle}"/>
-                        <Button Content="从备份恢复" Click="OnRestoreBackup"/>
                     </StackPanel>
+                </glass:LiquidGlassPanel>
+            </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="版本" Style="{StaticResource TinyCaption}"/>
-                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource TinyCaption}"/>
+            <StackPanel Spacing="8">
+                <TextBlock Text="关于" Style="{StaticResource SectionTitleText}" Margin="4,0,0,0"/>
+
+                <glass:LiquidGlassPanel Style="{StaticResource ContentCardStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="Ebbinghaus 艾宾浩斯记忆卡" Style="{StaticResource BodyText}"
+                                           FontWeight="Medium"/>
+                                <TextBlock Text="间隔重复记忆卡，本地优先，卡片与附件全部保存在本机。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <glass:LiquidGlassPanel Grid.Column="1" Style="{StaticResource GlassChipStyle}" VerticalAlignment="Center">
+                                <TextBlock Text="本地优先" Style="{StaticResource ChipTextStyle}"/>
+                            </glass:LiquidGlassPanel>
+                        </Grid>
+
+                        <Rectangle Style="{StaticResource HairlineStyle}"/>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock Text="版本" Style="{StaticResource BodyText}" FontWeight="Medium"/>
+                                <TextBlock Text="当前安装的应用程序版本号。"
+                                           Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" MaxWidth="430"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding VersionText}"
+                                       Style="{StaticResource MonoText}"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </glass:LiquidGlassPanel>
+            </StackPanel>
 
             <InfoBar IsOpen="{Binding IsNoticeOpen}" Message="{Binding NoticeMessage}" Severity="Success"
                      IsClosable="True" Closed="OnNoticeClosed"/>

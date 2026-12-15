@@ -1,0 +1,234 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- 背景：浅灰，不用纯白 —— 和深色「深灰不用纯黑」是同一条原理：
+                 不用极端值，层级才有地方往上叠。不放色块、不放光带、不透桌面。
+                 颜色只留给「能点的东西」（强调色、评分色），眼睛一眼就知道该看哪。 -->
+            <SolidColorBrush x:Key="CanvasFallbackBrush" Color="#E6E7EA"/>
+            <SolidColorBrush x:Key="AmbientBrush1" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush2" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush3" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush4" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush5" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush6" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBandBrush" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBandTintBrush" Color="#00FFFFFF"/>
+            <!-- 玻璃机身：降级机身落在面板层（白），比卡片亮一层；折射可用时靠 GlassTintBrush 提亮 -->
+            <AcrylicBrush x:Key="GlassFillBrush" TintColor="#FFFFFF" TintOpacity="0.22" TintLuminosityOpacity="0.62" FallbackColor="#FFFFFFFF"/>
+            <!-- 次级面：一层极淡的中性灰压暗（导航项按下时的反馈底、预览底、次级面）。悬停不再用它 -->
+            <SolidColorBrush x:Key="GlassFillSubtleBrush" Color="#14141824"/>
+            <!-- 内容上、下两条边的渐进模糊：零着色 = 纯模糊。降级条带要跟窗口底色一致，否则灰底上会露一条白带 -->
+            <AcrylicBrush x:Key="ScrollEdgeBrush" TintColor="#E6E7EA" TintOpacity="0" TintLuminosityOpacity="0" FallbackColor="#E6E7EA"/>
+            <!-- 按钮机身：必须是实色 / 亚克力才能给玻璃着色（渐变会被当成「不染色」，
+                 按钮就成了一块完全透明的真折射玻璃 —— 在平涂的浅灰底上等于隐形）。
+                 提亮量与 GlassTintBrush 一致，按钮与面板才是同一块玻璃。 -->
+            <SolidColorBrush x:Key="GlassButtonFillBrush" Color="#E6FFFFFF"/>
+            <!-- 玻璃描边：玻璃在灰底上读不出折射，所以靠这一圈中性深色细边 + 投影显形 ——
+                 真实玻璃板放在纸上就是这样：边缘压暗。不用白色高光边，那等于没画。 -->
+            <LinearGradientBrush x:Key="GlassStrokeBrush" StartPoint="0,0" EndPoint="0.4,1">
+                <GradientStop Color="#4D141824" Offset="0"/>
+                <GradientStop Color="#33141824" Offset="0.55"/>
+                <GradientStop Color="#66141824" Offset="1"/>
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="GlassStrokeSoftBrush" Color="#1F141824"/>
+            <!-- 亮度阶梯：一层比一层亮。背景 < 卡片 < 内嵌块 < 半屏面板（与深色同一条规则）。
+                 层级差全部落在灰阶上，不带蓝调 —— 颜色只留给强调色与评分色。 -->
+            <SolidColorBrush x:Key="ContentSurfaceBrush" Color="#F1F2F4"/>
+            <SolidColorBrush x:Key="ContentSurfaceAltBrush" Color="#F8F9FA"/>
+            <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="DividerBrush" Color="#17141824"/>
+            <!-- 文字：按「玻璃机身 + 按下叠层」这个最坏底验过，对比度 >= 4.5:1 -->
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#14161C"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#4E5463"/>
+            <SolidColorBrush x:Key="TextTertiaryBrush" Color="#616572"/>
+            <SolidColorBrush x:Key="AccentBrush" Color="#4459D3"/>
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#E7EBFF"/>
+            <SolidColorBrush x:Key="SelectionFillBrush" Color="#DEE5FF"/>
+            <SolidColorBrush x:Key="ChipFillBrush" Color="#EAEEFF"/>
+            <SolidColorBrush x:Key="RatingAgainBrush" Color="#9D4D44"/>
+            <SolidColorBrush x:Key="RatingHardBrush" Color="#825E23"/>
+            <SolidColorBrush x:Key="RatingGoodBrush" Color="#2B7155"/>
+            <SolidColorBrush x:Key="RatingGoodSoftBrush" Color="#E6F5EE"/>
+            <SolidColorBrush x:Key="RatingEasyBrush" Color="#4459D3"/>
+            <SolidColorBrush x:Key="FavoriteStarBrush" Color="#8A5A00"/>
+            <!-- 图表数据点的描边要融进它所在的卡片底色，所以跟着内容层走 -->
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#F1F2F4"/>
+            <LinearGradientBrush x:Key="GlassSheenBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#8CFFFFFF" Offset="0"/>
+                <GradientStop Color="#26FFFFFF" Offset="0.55"/>
+                <GradientStop Color="#00FFFFFF" Offset="1"/>
+            </LinearGradientBrush>
+
+            <!-- 液态玻璃：软边折射圈。几圈与机身同形的描边叠出来，亮边从左上受光侧向右下背光侧收暗。
+                 白底上白色描边等于没画，所以浅色改成中性深色的边缘压暗。 -->
+            <LinearGradientBrush x:Key="LiquidRimBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#1A141824" Offset="0"/>
+                <GradientStop Color="#14141824" Offset="0.5"/>
+                <GradientStop Color="#0F141824" Offset="1"/>
+            </LinearGradientBrush>
+
+            <!-- 定向斜面光：左上受光发亮，右下背光略沉，给出玻璃厚度 -->
+            <LinearGradientBrush x:Key="LiquidBevelBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#80FFFFFF" Offset="0"/>
+                <GradientStop Color="#1AFFFFFF" Offset="0.45"/>
+                <GradientStop Color="#101A1F33" Offset="0.55"/>
+                <GradientStop Color="#261A1F33" Offset="1"/>
+            </LinearGradientBrush>
+            <!-- 棱镜色散：浅色下原来的青 / 品红会在白底上留下两圈彩色边，这里改成中性深色。
+                 颜色只留给强调色与评分色。 -->
+            <LinearGradientBrush x:Key="LiquidPrismBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#0F141824" Offset="0"/>
+                <GradientStop Color="#00141824" Offset="0.38"/>
+                <GradientStop Color="#00141824" Offset="0.62"/>
+                <GradientStop Color="#14141824" Offset="1"/>
+            </LinearGradientBrush>
+            <!-- 机身纵深：顶部略亮，底部略沉 -->
+            <LinearGradientBrush x:Key="LiquidDepthBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#26FFFFFF" Offset="0"/>
+                <GradientStop Color="#00FFFFFF" Offset="0.4"/>
+                <GradientStop Color="#0A1A1F33" Offset="1"/>
+            </LinearGradientBrush>
+            <!-- 导航选中胶囊：带强调色的玻璃 -->
+            <AcrylicBrush x:Key="LiquidSelectionBrush" TintColor="#DCE4FF" TintOpacity="0.5" TintLuminosityOpacity="0.72" FallbackColor="#E6DEE5FF"/>
+            <LinearGradientBrush x:Key="LiquidSelectionStrokeBrush" StartPoint="0,0" EndPoint="0.4,1">
+                <GradientStop Color="#E6FFFFFF" Offset="0"/>
+                <GradientStop Color="#594459D3" Offset="1"/>
+            </LinearGradientBrush>
+            <!-- 键盘焦点框：换成强调色，浅色下不再是一圈突兀的黑框 -->
+            <!-- 框架默认焦点框读的是 SystemControlFocusVisual* 系统画刷；FocusVisual* 供样式 Setter 直接引用 -->
+            <SolidColorBrush x:Key="FocusVisualPrimaryBrush" Color="#B34459D3"/>
+            <SolidColorBrush x:Key="FocusVisualSecondaryBrush" Color="#CCFFFFFF"/>
+            <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#B34459D3"/>
+            <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#CCFFFFFF"/>
+
+            <!-- 玻璃提亮：把玻璃机身抬到接近纯白（90% 白）—— 玻璃是浮在内容之上的一层。
+                 之前只有 40% 白，机身 #F0F1F2 与卡片 #F1F2F4 几乎同色，浅色下玻璃读不出来。 -->
+            <SolidColorBrush x:Key="GlassTintBrush" Color="#E6FFFFFF"/>
+            <!-- 按下叠层 / 强调按钮 / 品牌标：每个颜色都有深色版，页面不要写死。
+                 按下叠层压在文字背后：按下是压暗，所以黑必须压到 5% ——
+                 乘上动画的 10% 不透明度后只剩 5%，再深就会把深色文字的对比度拖到 4.5 以下。
+                 悬停叠层与扫光已删除：悬停不再有任何反馈。 -->
+            <SolidColorBrush x:Key="ButtonPressOverlayBrush" Color="#80000000"/>
+            <SolidColorBrush x:Key="AccentButtonStrokeBrush" Color="#4DFFFFFF"/>
+            <!-- 强调按钮上的字：按钮是 62% 的强调色玻璃，浅色下底偏亮，白字只有 2.7:1，所以用深字（与深色一致） -->
+            <SolidColorBrush x:Key="OnAccentTextBrush" Color="#14161C"/>
+            <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#4459D3" Offset="0"/>
+                <GradientStop Color="#6B4FC9" Offset="1"/>
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="OnBrandTextBrush" Color="#FFFFFF"/>
+        </ResourceDictionary>        <ResourceDictionary x:Key="Dark">
+            <!-- 背景：深灰，不用纯黑。和浅色一样不放色块、不放光带 ——
+                 颜色只留给有含义的东西（强调色、评分色、选中态）。 -->
+            <SolidColorBrush x:Key="CanvasFallbackBrush" Color="#1B1C1F"/>
+            <SolidColorBrush x:Key="AmbientBrush1" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush2" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush3" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush4" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush5" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBrush6" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBandBrush" Color="#00FFFFFF"/>
+            <SolidColorBrush x:Key="AmbientBandTintBrush" Color="#00FFFFFF"/>
+
+            <!-- 亮度阶梯：一层比一层亮。背景 < 卡片 < 内嵌块 < 半屏面板。
+                 深色下「更高的一层」就是「更亮的一层」，所以层级差全部落在灰阶上，不靠颜色区分。 -->
+            <SolidColorBrush x:Key="ContentSurfaceBrush" Color="#24262A"/>
+            <SolidColorBrush x:Key="ContentSurfaceAltBrush" Color="#2D2F34"/>
+            <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#363940"/>
+            <!-- 图表数据点的描边要融进它所在的卡片底色 -->
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#24262A"/>
+            <!-- 玻璃机身：降级机身落在面板层（#363940），比卡片亮一层；折射可用时靠 GlassTintBrush 提亮 -->
+            <AcrylicBrush x:Key="GlassFillBrush" TintColor="#3A3D45" TintOpacity="0.30" TintLuminosityOpacity="0.18" FallbackColor="#363940"/>
+            <SolidColorBrush x:Key="GlassFillSubtleBrush" Color="#1AFFFFFF"/>
+            <!-- 内容上、下两条边的渐进模糊：零着色 = 纯模糊（理由同浅色） -->
+            <AcrylicBrush x:Key="ScrollEdgeBrush" TintColor="#1B1C1F" TintOpacity="0" TintLuminosityOpacity="0" FallbackColor="#1B1C1F"/>
+            <!-- 按钮机身：实色才能给玻璃着色（渐变会被当成「不染色」）；与深色 GlassTintBrush 同值 -->
+            <SolidColorBrush x:Key="GlassButtonFillBrush" Color="#1AFFFFFF"/>
+            <!-- 玻璃提亮：玻璃机身要比背景亮一层，才读得出「这是一块能点的玻璃」。
+                 浅色 90% 白（平涂浅灰底上，40% 的提亮与卡片几乎同色，玻璃等于隐形）。 -->
+            <SolidColorBrush x:Key="GlassTintBrush" Color="#1AFFFFFF"/>
+            <LinearGradientBrush x:Key="GlassStrokeBrush" StartPoint="0,0" EndPoint="0.4,1">
+                <GradientStop Color="#5EFFFFFF" Offset="0"/>
+                <GradientStop Color="#1FFFFFFF" Offset="0.5"/>
+                <GradientStop Color="#0DFFFFFF" Offset="1"/>
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="GlassStrokeSoftBrush" Color="#1FFFFFFF"/>
+            <SolidColorBrush x:Key="DividerBrush" Color="#1FFFFFFF"/>
+
+            <!-- 文字：全部按最亮的面板层（#363940）验过 >= 4.5:1；当时还按「悬停 + 扫光叠 6% 白」的最坏情况留了余量，
+                 那两层叠层现已删除，所以实际余量比验算时更大 -->
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F4F8"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#AEB5C4"/>
+            <SolidColorBrush x:Key="TextTertiaryBrush" Color="#AEB3BE"/>
+
+            <SolidColorBrush x:Key="AccentBrush" Color="#A2ADFF"/>
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#262B45"/>
+            <SolidColorBrush x:Key="SelectionFillBrush" Color="#2F3452"/>
+            <SolidColorBrush x:Key="ChipFillBrush" Color="#2A2D36"/>
+
+            <SolidColorBrush x:Key="RatingAgainBrush" Color="#EAA099"/>
+            <SolidColorBrush x:Key="RatingHardBrush" Color="#E0B25C"/>
+            <SolidColorBrush x:Key="RatingGoodBrush" Color="#5FC79A"/>
+            <SolidColorBrush x:Key="RatingGoodSoftBrush" Color="#1E3A30"/>
+            <SolidColorBrush x:Key="RatingEasyBrush" Color="#A2AEFF"/>
+            <SolidColorBrush x:Key="FavoriteStarBrush" Color="#F7C948"/>
+
+            <!-- 按下叠层：叠在文字背后，所以必须压得很低 —— 画刷自带 20% 透明度，
+                 乘上按下动画的 10% 不透明度后只剩 2%，再深就会把文字对比度拖到 4.5 以下。
+                 悬停叠层与扫光已删除：悬停不再有任何反馈。 -->
+            <SolidColorBrush x:Key="ButtonPressOverlayBrush" Color="#33000000"/>
+            <SolidColorBrush x:Key="AccentButtonStrokeBrush" Color="#33FFFFFF"/>
+            <!-- 强调按钮上的字：深色下强调色变浅，白字只剩 3.7:1，所以深色用深字 -->
+            <SolidColorBrush x:Key="OnAccentTextBrush" Color="#14161C"/>
+            <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#4B5BD6" Offset="0"/>
+                <GradientStop Color="#6E55D0" Offset="1"/>
+            </LinearGradientBrush>
+            <!-- 品牌标上的字：深色下渐变压暗，白字才稳在 5.4:1 以上 -->
+            <SolidColorBrush x:Key="OnBrandTextBrush" Color="#FFFFFF"/>
+            <LinearGradientBrush x:Key="GlassSheenBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#4DFFFFFF" Offset="0"/>
+                <GradientStop Color="#12FFFFFF" Offset="0.55"/>
+                <GradientStop Color="#00FFFFFF" Offset="1"/>
+            </LinearGradientBrush>
+
+            <!-- 液态玻璃：软边折射圈。几圈与机身同形的描边叠出来，亮边从左上受光侧向右下背光侧收暗 -->
+            <LinearGradientBrush x:Key="LiquidRimBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#70FFFFFF" Offset="0"/>
+                <GradientStop Color="#58FFFFFF" Offset="0.5"/>
+                <GradientStop Color="#40FFFFFF" Offset="1"/>
+            </LinearGradientBrush>
+
+            <LinearGradientBrush x:Key="LiquidBevelBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#59FFFFFF" Offset="0"/>
+                <GradientStop Color="#12FFFFFF" Offset="0.45"/>
+                <GradientStop Color="#14000000" Offset="0.55"/>
+                <GradientStop Color="#40000000" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="LiquidPrismBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#2638C8FF" Offset="0"/>
+                <GradientStop Color="#0038C8FF" Offset="0.38"/>
+                <GradientStop Color="#00FF5AC8" Offset="0.62"/>
+                <GradientStop Color="#1EFF5AC8" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="LiquidDepthBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#1FFFFFFF" Offset="0"/>
+                <GradientStop Color="#00FFFFFF" Offset="0.45"/>
+                <GradientStop Color="#26000000" Offset="1"/>
+            </LinearGradientBrush>
+            <!-- 扫光核心：扫光带压在按钮文字背后，深色下 25% 白会把文字对比度拖到 4.5 以下，
+                 所以压到 4%（乘上层 0.9 不透明度后约 3.5%）。 -->
+            <AcrylicBrush x:Key="LiquidSelectionBrush" TintColor="#2F3452" TintOpacity="0.55" TintLuminosityOpacity="0.3" FallbackColor="#2F3452"/>
+            <LinearGradientBrush x:Key="LiquidSelectionStrokeBrush" StartPoint="0,0" EndPoint="0.4,1">
+                <GradientStop Color="#8CFFFFFF" Offset="0"/>
+                <GradientStop Color="#4DA2ADFF" Offset="1"/>
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="FocusVisualPrimaryBrush" Color="#B3A2ADFF"/>
+            <SolidColorBrush x:Key="FocusVisualSecondaryBrush" Color="#CC1B1C1F"/>
+            <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#B3A2ADFF"/>
+            <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#CC1B1C1F"/>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

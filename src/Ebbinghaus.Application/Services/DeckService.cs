@@ -23,7 +23,7 @@ public sealed class DeckService(
         return result;
     }
 
-    public async Task<DeckInfo> CreateAsync(string name, string colorHex = "#4456C7", CancellationToken cancellationToken = default)
+    public async Task<DeckInfo> CreateAsync(string name, string colorHex = Deck.DefaultColorHex, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new InvalidOperationException("卡组名称不能为空。");
@@ -33,7 +33,7 @@ public sealed class DeckService(
         {
             Id = Guid.NewGuid(),
             Name = name.Trim(),
-            ColorHex = string.IsNullOrWhiteSpace(colorHex) ? "#4456C7" : colorHex.Trim(),
+            ColorHex = string.IsNullOrWhiteSpace(colorHex) ? Deck.DefaultColorHex : colorHex.Trim(),
             CreatedAt = now,
             UpdatedAt = now
         };

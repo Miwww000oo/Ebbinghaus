@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Ebbinghaus.App.Helpers;
 using Ebbinghaus.Application.Abstractions;
 using Ebbinghaus.Application.Models;
+using Microsoft.UI.Xaml;
 
 namespace Ebbinghaus.App.ViewModels;
 
@@ -82,6 +83,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
             _suppress = false;
         }
     }
+
+    /// <summary>同步外部（如侧边栏主题按钮）发起的主题切换，只更新界面选中态不重复落盘。</summary>
+    public void SyncTheme(ElementTheme theme)
+        => ThemeIndex = ThemeHelper.ToIndex(ThemeHelper.ToSetting(theme));
 
     public async Task ApplyThemeAsync(int index)
     {

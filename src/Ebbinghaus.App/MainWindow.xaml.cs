@@ -1,237 +1,115 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Ebbinghaus.App.Controls;
 using Ebbinghaus.App.Helpers;
-using Ebbinghaus.App.Views;
-using Ebbinghaus.Application.Abstractions;
-using Ebbinghaus.Application.Models;
+using Ebbinghaus.App.Splash;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Animation;
-using Microsoft.UI.Xaml.Navigation;
+using Windows.Graphics;
 
 namespace Ebbinghaus.App;
 
+/// <summary>
+/// 轻量主窗口：首帧只创建启动画面。主界面（<see cref="MainShell"/>）在启动画面上屏之后才构建，
+/// 再以近乎透明的不透明度挂到启动画面后方完成真实绘制，最后恢复不透明并淡出启动画面。
+/// </summary>
 public sealed partial class MainWindow : Window
 {
-    private sealed record Route(string Tag, string Title, string Subtitle, Type PageType);
+    private MainShell? _shell;
 
-    private static readonly Route[] Routes =
-    {
-        new("home", "学习首页", "让今天的每一次学习，都成为长期记忆。", typeof(DashboardPage)),
-        new("library", "我的知识库", "所有知识卡片都在这里，随时检索、编辑与整理。", typeof(LibraryPage)),
-        new("review", "今日复习", "按艾宾浩斯节奏，把今天到期的卡片过一遍。", typeof(ReviewPage)),
-        new("statistics", "学习统计", "看见坚持的轨迹，也看见记忆的强度。", typeof(StatisticsPage)),
-        new("calendar", "学习日历", "每天复习了多少张，一眼就能看清。", typeof(CalendarPage)),
-        new("settings", "设置", "外观、学习目标、数据目录与备份恢复。", typeof(SettingsPage))
-    };
-
-    private ElementTheme _currentTheme = ElementTheme.Default;
-    private bool _syncingSelection;
-    private bool _initialized;
-
-    public MainWindow()
+    public MainWindow(SplashConfig config)
     {
         InitializeComponent();
-        Closed += OnClosed;
-    }
-
-    /// <summary>由 App 在窗口显示后调用：先初始化数据服务，再装载首页。</summary>
-    public async Task InitializeAsync()
-    {
-        ShowLoading(true);
+        SplashContent.ShowInitial(config);
 
         try
         {
-            await AppServices.InitializeAsync();
+            var iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (System.IO.File.Exists(iconPath))
+                AppWindow.SetIcon(iconPath);
 
-            _currentTheme = ThemeHelper.Parse(AppServices.CurrentSettings.Theme);
-            ApplyTheme(_currentTheme);
+            MaterialHelper.ApplyTitleBar(this, false);
+            MaterialHelper.Apply(this);
 
-            _initialized = true;
-            ShowLoading(false);
+            var size = PerfSwitches.WindowSize ?? (1320, 880);
+            AppWindow.Resize(new SizeInt32(size.Width, size.Height));
 
-            var startTag = AppServices.CurrentSettings.StartWithReview ? "review" : "home";
-            SelectTag(startTag);
+            if (PerfSwitches.MoveToLargestScreen)
+            {
+                var largest = DisplayArea.FindAll()
+                    .OrderByDescending(area => (long)area.WorkArea.Width * area.WorkArea.Height)
+                    .FirstOrDefault();
+
+                if (largest is not null)
+                    AppWindow.Move(new PointInt32(largest.WorkArea.X + 40, largest.WorkArea.Y + 40));
+            }
         }
         catch (Exception ex)
         {
-            ShowFailure(ex);
-        }
-    }
-
-    private void ShowLoading(bool visible)
-    {
-        LoadingOverlay.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        LoadingErrorText.Visibility = Visibility.Collapsed;
-        RetryButton.Visibility = Visibility.Collapsed;
-    }
-
-    private void ShowFailure(Exception ex)
-    {
-        LoadingOverlay.Visibility = Visibility.Visible;
-        LoadingErrorText.Text = $"初始化失败：{ex.Message}";
-        LoadingErrorText.Visibility = Visibility.Visible;
-        RetryButton.Visibility = Visibility.Visible;
-    }
-
-    private async void RetryButton_Click(object sender, RoutedEventArgs e)
-    {
-        await InitializeAsync();
-    }
-
-    private void SelectTag(string tag)
-    {
-        var route = Routes.FirstOrDefault(r => r.Tag == tag);
-        if (route is null)
-            return;
-
-        var target = FindNavigationItem(tag);
-        if (target is not null && ReferenceEquals(RootNavigation.SelectedItem, target))
-        {
-            NavigateTo(route, null);
-            return;
+            App.LogError("MainWindow.Configure", ex);
         }
 
-        if (target is not null)
-        {
-            RootNavigation.SelectedItem = target;
-            return;
-        }
-
-        NavigateTo(route, null);
+        Closed += (_, _) => FrameProbe.Flush();
     }
 
-    private NavigationViewItem? FindNavigationItem(string tag)
+    public SplashView Splash => SplashContent;
+
+    public MainShell? Shell => _shell;
+
+    /// <summary>主题切换使用的根元素；主界面挂载前是轻量窗口根。</summary>
+    public FrameworkElement RootElement => (FrameworkElement?)_shell ?? Root;
+
+    /// <summary>把主界面插到启动画面后方，并用 1% 不透明度强制合成器实际绘制它。</summary>
+    public void AttachShell(MainShell shell)
     {
-        foreach (var item in RootNavigation.MenuItems.Concat(RootNavigation.FooterMenuItems))
-        {
-            if (item is NavigationViewItem navigationItem &&
-                string.Equals(navigationItem.Tag as string, tag, StringComparison.Ordinal))
-            {
-                return navigationItem;
-            }
-        }
-
-        return null;
-    }
-
-    private void NavigateTo(Route route, object? parameter)
-    {
-        if (ContentFrame.CurrentSourcePageType == route.PageType && parameter is null)
-        {
-            UpdateChrome(route.PageType, null);
-            return;
-        }
-
-        ContentFrame.Navigate(route.PageType, parameter, new EntranceNavigationTransitionInfo());
-        UpdateChrome(route.PageType, parameter);
-    }
-
-    private void RootNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (_syncingSelection)
+        if (_shell is not null)
             return;
 
-        if (args.SelectedItem is not NavigationViewItem item)
-            return;
-
-        var tag = item.Tag as string ?? "home";
-        var route = Routes.FirstOrDefault(r => r.Tag == tag);
-
-        if (route is null)
-        {
-            // 没有对应页面（例如「设置」之外的扩展位）。
-            _syncingSelection = true;
-            SelectedItemRestore(item);
-            _syncingSelection = false;
-            return;
-        }
-
-        NavigateTo(route, null);
-    }
-
-    private void SelectedItemRestore(NavigationViewItem item) => RootNavigation.SelectedItem = item;
-
-    private void ContentFrame_Navigated(object sender, NavigationEventArgs e)
-    {
-        UpdateChrome(e.SourcePageType, e.Parameter);
-
-        var route = Routes.FirstOrDefault(r => r.PageType == e.SourcePageType);
-        if (route is null)
-            return;
-
-        var target = FindNavigationItem(route.Tag);
-        if (target is null || ReferenceEquals(RootNavigation.SelectedItem, target))
-            return;
-
-        _syncingSelection = true;
-        RootNavigation.SelectedItem = target;
-        _syncingSelection = false;
-    }
-
-    private void UpdateChrome(Type pageType, object? parameter)
-    {
-        if (pageType == typeof(CardEditorPage))
-        {
-            var editing = parameter is Guid;
-            PageTitle.Text = editing ? "编辑知识" : "新建知识";
-            PageSubtitle.Text = editing
-                ? "修改内容、标签或图片，保存后复习计划保持不变。"
-                : "把新的知识点收进记忆库，剩下的交给复习计划。";
-            AddKnowledgeButton.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        var route = Routes.FirstOrDefault(r => r.PageType == pageType);
-        if (route is null)
-            return;
-
-        PageTitle.Text = route.Title;
-        PageSubtitle.Text = route.Subtitle;
-        AddKnowledgeButton.Visibility = route.Tag is "library" or "review"
-            ? Visibility.Collapsed
-            : Visibility.Visible;
-    }
-
-    private void ApplyTheme(ElementTheme theme)
-    {
-        if (Content is FrameworkElement root)
-            root.RequestedTheme = theme;
-    }
-
-    private async void ThemeButton_Click(object sender, RoutedEventArgs e)
-    {
-        _currentTheme = _currentTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
-        ApplyTheme(_currentTheme);
+        _shell = shell;
+        shell.Opacity = 0.01;
+        Root.Children.Insert(0, shell);
 
         try
         {
-            var settings = AppServices.CurrentSettings;
-            var updated = new AppSettings
-            {
-                Theme = ThemeHelper.ToSetting(_currentTheme),
-                DailyGoal = settings.DailyGoal,
-                NewCardsPerDay = settings.NewCardsPerDay,
-                StartWithReview = settings.StartWithReview
-            };
-
-            await AppServices.SaveSettingsAsync(updated);
+            SetTitleBar(shell.TitleBarDragStrip);
         }
-        catch
+        catch (Exception ex)
         {
-            // 主题切换失败不影响当前会话的显示效果。
+            App.LogError("MainWindow.SetTitleBar", ex);
         }
     }
 
-    private void AddButton_Click(object sender, RoutedEventArgs e)
+    public void RevealShell()
     {
-        ContentFrame.Navigate(typeof(CardEditorPage), null, new EntranceNavigationTransitionInfo());
+        if (_shell is not null)
+            _shell.Opacity = 1;
     }
 
-    private void OnClosed(object sender, WindowEventArgs args)
+    public void RemoveSplash()
     {
-        if (_initialized)
-            _ = AppServices.DisposeAsync().AsTask();
+        if (Root.Children.Contains(SplashContent))
+            Root.Children.Remove(SplashContent);
     }
+
+    public Task<bool> InitializeAsync()
+        => _shell?.InitializeAsync(SplashContent) ?? Task.FromResult(false);
+
+    public Task WaitForShellReadyAsync()
+        => _shell?.WaitForShellReadyAsync() ?? Task.CompletedTask;
+
+    /// <summary>统一把主题应用到主界面及全部缓存页；主界面未挂载前先作用到轻量根。</summary>
+    public void ApplyTheme(ElementTheme theme)
+    {
+        if (_shell is not null)
+            _shell.ApplyTheme(theme);
+        else
+            Root.RequestedTheme = theme;
+    }
+
+    public void NavigateToTag(string tag) => _shell?.NavigateToTag(tag);
+
+    public void ShowEditor(Guid? cardId) => _shell?.ShowEditor(cardId);
+
+    public void CloseEditor() => _shell?.CloseEditor();
 }

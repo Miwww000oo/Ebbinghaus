@@ -1,4 +1,5 @@
 using Ebbinghaus.Application.Abstractions;
+using Ebbinghaus.Infrastructure.Data;
 using Ebbinghaus.Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
@@ -83,5 +84,36 @@ public sealed class StorageAndSettingsTests
 
         await db.Store.SetAsync("dailyGoal", "不是数字");
         Assert.Equal(20, (await service.LoadAsync()).DailyGoal);
+    }
+
+    [Fact]
+    public async Task DatabaseStartup_ReadsExistingSettingsWithoutCreatingDatabase()
+    {
+        await using var db = new TestDatabase();
+        await db.InitializeAsync();
+
+        await db.Store.SetAsync("theme", "Dark");
+        await db.Store.SetAsync("dailyGoal", "36");
+        await db.Store.SetAsync("newCardsPerDay", "8");
+        await db.Store.SetAsync("startWithReview", "true");
+
+        var settings = await DatabaseStartup.TryReadSettingsAsync(db.Paths.DatabaseFilePath);
+
+        Assert.NotNull(settings);
+        Assert.Equal("Dark", settings!["theme"]);
+        Assert.Equal("36", settings["dailyGoal"]);
+        Assert.Equal("8", settings["newCardsPerDay"]);
+        Assert.Equal("true", settings["startWithReview"]);
+    }
+
+    [Fact]
+    public async Task DatabaseStartup_ReturnsNullForMissingDatabase()
+    {
+        var databasePath = Path.Combine(Path.GetTempPath(), "ebbinghaus-missing-" + Guid.NewGuid().ToString("N"), "ebbinghaus.db");
+
+        var settings = await DatabaseStartup.TryReadSettingsAsync(databasePath);
+
+        Assert.Null(settings);
+        Assert.False(File.Exists(databasePath));
     }
 }
