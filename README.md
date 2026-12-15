@@ -3,6 +3,10 @@
 个人使用、本地优先、支持多媒体知识卡片的 Windows 艾宾浩斯记忆学习应用。
 .NET 10 + WinUI 3（Windows App SDK 2.7）+ EF Core + SQLite。
 
+[![Ebbinghaus Liquid Glass 宣传预览](docs/images/promo-preview.webp)](docs/videos/ebbinghaus-promo.mp4)
+
+> 点击预览图或查看 [1080p 60fps 完整宣传片（MP4）](docs/videos/ebbinghaus-promo.mp4)
+
 ## 功能
 
 - **知识卡片**：文本 / 单词 / 问答 / 图片 / 混合五种形态，支持备注、自定义字段、标签、卡组与收藏；
