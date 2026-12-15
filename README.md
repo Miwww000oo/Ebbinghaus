@@ -17,21 +17,25 @@
 
 ## 视觉设计（Liquid Glass）
 
-1.1.0 起界面按 Apple Liquid Glass / macOS Tahoe 风格重做，业务层零改动：
+界面按 Apple Liquid Glass / macOS Tahoe 风格打造，业务层零改动：
 
-- 三层结构：系统材质背景（Mica / Desktop Acrylic / 渐变兜底）→ 玻璃交互层 → 内容层。
-- 颜色、字号、容器、控件、导航、动效拆成 Styles 下 7 个资源词典，页面只使用白名单资源键（见 Styles/DESIGN-SYSTEM.md）。
-- 窗口自绘标题栏 + 悬浮玻璃导航（窄窗口自动收缩为图标条）+ 顶部玻璃工具栏。
-- 材质能力运行时探测：Windows 11 用 Mica，不支持时退 Acrylic，再退应用内渐变；远程会话与节电模式关闭装饰动画。
-- 细节与取舍见 docs/DESIGN-LIQUID-GLASS.md。
+- 三层结构：不透明纯色画布（浅色 `#E6E7EA` / 深色 `#1B1C1F`）→ 真折射液态玻璃交互层（`LiquidGlassBrush`，连续曲率超椭圆 `n = 2.8`）→ 中性灰内容层。
+- 颜色、字号、容器、控件、导航、动效拆成 `Styles` 下 7 个资源词典，页面只使用白名单资源键（见 `Styles/DESIGN-SYSTEM.md`），全站文字与状态色满足 WCAG AA ≥ 4.5:1 对比度。
+- 窗口自绘标题栏 + 悬浮玻璃导航（窄窗口自动收缩为图标条）+ 顶部居中小玻璃标题胶囊 + 边缘渐进高斯模糊。
+- 运行时探测折射与系统透明/动效开关：不支持真折射、关闭系统透明效果或高对比度模式下自动退回亚克力/纯色兜底，远程会话自动关闭装饰动画。
+- 细节与取舍见 `docs/DESIGN-LIQUID-GLASS.md`。
 
-![学习首页（浅色）](docs/images/home-light.png)
+### 浅色模式
 
-| 今日复习（显示答案） | 我的知识库 |
-| --- | --- |
-| ![复习](docs/images/review-answer.png) | ![知识库](docs/images/library.png) |
-| 学习日历 | 设置 |
-| ![日历](docs/images/calendar.png) | ![设置](docs/images/settings.png) |
+| 学习首页（浅色） | 今日复习（显示答案） | 学习日历 |
+| --- | --- | --- |
+| ![学习首页（浅色）](docs/images/home-light.png) | ![今日复习](docs/images/review-answer.png) | ![学习日历](docs/images/calendar.png) |
+
+### 深色模式
+
+| 学习首页（深色） | 我的知识库 | 设置 |
+| --- | --- | --- |
+| ![学习首页（深色）](docs/images/home-dark.png) | ![我的知识库](docs/images/library.png) | ![设置](docs/images/settings.png) |
 
 ## 开发环境
 
